@@ -2198,6 +2198,19 @@ button.t-play-icon {
     -webkit-overflow-scrolling: touch;
     overscroll-behavior: contain;
   }
+  /* A playlist has no pinned cover, so the page itself should scroll.
+     An inner 100dvh scroller fights the finger when the direction changes. */
+  html:has(.playlist-layout),
+  html:has(.playlist-layout) body {
+    overflow: visible;
+    height: auto;
+  }
+  .playlist-layout {
+    height: auto;
+    min-height: 100dvh;
+    overflow: visible;
+    overscroll-behavior: auto;
+  }
   .portrait-panel,
   .portrait-panel.has-bg {
     position: sticky;
@@ -2985,5 +2998,13 @@ button.t-play-icon {
 @media (max-width: 720px) {
   .song-adder { margin: 8px 12px; }
   .playlist-empty { padding: 8px 12px 16px; }
+  .playlist-index {
+    padding-top: max(48px, calc(env(safe-area-inset-top) + 28px));
+  }
+  .playlist-panel .album-head {
+    padding: max(48px, calc(env(safe-area-inset-top) + 28px)) 16px 0;
+    padding-left: max(16px, env(safe-area-inset-left));
+    padding-right: max(16px, env(safe-area-inset-right));
+  }
   .playlist-name-form input { font-size: 1.3rem; }
 }

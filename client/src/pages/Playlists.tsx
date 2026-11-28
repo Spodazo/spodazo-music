@@ -495,7 +495,7 @@ function PlaylistDetail({ id }: { id: string }) {
         <div className="album-head">
           <div className="album-head-nav">
             <Link href="/" className="playlist-nav-link">Albums</Link>
-            <Link href="/playlists" className="playlist-nav-link">Playlists</Link>
+            <Link href="/playlists" className="playlist-nav-link">Back to Playlists</Link>
           </div>
           <form
             className="playlist-name-form"
