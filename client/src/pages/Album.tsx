@@ -35,6 +35,7 @@ import { lyricLines } from "@shared/lyrics";
 import { copyrightLines, creditLine, DEFAULT_PLAYER_SETUP } from "@shared/seed-data";
 import type { PlayerSetup, PublicAlbum, PublicTrack } from "@shared/types";
 import AddToPlaylist from "../components/AddToPlaylist";
+import IconBack from "../components/IconBack";
 import { imageIsHot, LIST_THUMB_WIDTH, revealLoadedImage, withImageWidth } from "../lib/images";
 import { applyPalette } from "../lib/palette";
 import { isAdminOnlyAlbumSlug, isLinkOnlyAlbum } from "@shared/privateAlbums";
@@ -1647,14 +1648,6 @@ function IconLink() {
   return (
     <svg viewBox="0 0 24 24" aria-hidden="true">
       <path d="M3.9 12a5 5 0 0 1 5-5h3v2h-3a3 3 0 1 0 0 6h3v2h-3a5 5 0 0 1-5-5zm7-1h2.2v2H10.9zm3.2-4h3a5 5 0 0 1 0 10h-3v-2h3a3 3 0 1 0 0-6h-3z" />
-    </svg>
-  );
-}
-
-function IconBack() {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-      <path d="M15.4 6.4 10.8 11l4.6 4.6L14 17l-6-6 6-6z" />
     </svg>
   );
 }

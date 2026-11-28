@@ -2796,6 +2796,7 @@ button.t-play-icon {
 .playlist-back {
   display: inline-flex;
   align-items: center;
+  gap: 2px;
   margin: 0 0 12px;
   color: var(--amber);
   text-decoration: none;
@@ -2804,6 +2805,13 @@ button.t-play-icon {
   font-size: 11px;
   background: none;
   border: none;
+}
+.playlist-nav-link svg,
+.playlist-back svg {
+  width: 16px;
+  height: 16px;
+  fill: currentColor;
+  margin-left: -4px;
 }
 .playlist-jump:hover,
 .playlist-nav-link:hover,

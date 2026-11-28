@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent, type MouseEvent } from "react";
 import { Link, useLocation, useRoute } from "wouter";
+import IconBack from "../components/IconBack";
 import { isLinkOnlyAlbum } from "@shared/privateAlbums";
 import {
   assignSrc,
@@ -111,7 +112,7 @@ function PlaylistIndex() {
 
   return (
     <main className="home playlist-index">
-      <Link href="/" className="albums-back playlist-back">Albums</Link>
+      <Link href="/" className="albums-back playlist-back"><IconBack />Albums</Link>
       <div className="playlist-index-main">
         <h1>Your playlists</h1>
         <p className="playlist-device-note">
@@ -458,7 +459,7 @@ function PlaylistDetail({ id }: { id: string }) {
   if (!playlist) {
     return (
       <main className="home">
-        <Link href="/playlists" className="albums-back playlist-back">Playlists</Link>
+        <Link href="/playlists" className="albums-back playlist-back"><IconBack />Playlists</Link>
         <p className="error">That playlist is not on this device.</p>
       </main>
     );
@@ -494,8 +495,8 @@ function PlaylistDetail({ id }: { id: string }) {
       <section className="track-panel playlist-panel">
         <div className="album-head">
           <div className="album-head-nav">
-            <Link href="/" className="playlist-nav-link">Albums</Link>
-            <Link href="/playlists" className="playlist-nav-link">Back to Playlists</Link>
+            <Link href="/" className="playlist-nav-link"><IconBack />Albums</Link>
+            <Link href="/playlists" className="playlist-nav-link"><IconBack />Back to Playlists</Link>
           </div>
           <form
             className="playlist-name-form"

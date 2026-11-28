@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useRoute } from "wouter";
+import IconBack from "../components/IconBack";
 import { lyricLines } from "@shared/lyrics";
 import {
   isMobilePlayback,
@@ -104,7 +105,7 @@ export default function SongPage() {
 
   return (
     <main className="home song-share">
-      <Link href="/" className="albums-back playlist-back">Albums</Link>
+      <Link href="/" className="albums-back playlist-back"><IconBack />Albums</Link>
       {error ? <p className="error">{error}</p> : null}
       {!song && !error ? <p>Loading…</p> : null}
       {track ? (
