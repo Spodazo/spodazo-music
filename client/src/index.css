@@ -2817,6 +2817,11 @@ button.t-play-icon {
 .playlist-nav-link:hover,
 .playlist-back:hover { color: var(--text); }
 .t-add-wrap { display: inline-flex; }
+.playlist-index,
+.playlist-layout {
+  background: var(--bg);
+  color: var(--text);
+}
 .playlist-index-main {
   width: min(560px, 100%);
   text-align: left;

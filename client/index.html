@@ -70,6 +70,7 @@
         var lastPlayAt = 0;
         var applying = false;
         var pauseTimer = 0;
+        var CHECK_MS = 5000;
         function revision(info) {
           if (!info || !info.build) return "";
           return String(info.build) + ":" + (String(info.catalog || "0") || "0");
@@ -89,17 +90,22 @@
             }
           } catch (e) {}
         }
-        function isEditing() {
-          var el = document.activeElement;
-          if (!el || !el.tagName) return false;
-          var tag = el.tagName;
-          return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || el.isContentEditable;
+        function pageRevision() {
+          var meta = document.querySelector('meta[name="spodazo-rev"]');
+          return meta ? meta.getAttribute("content") || "" : "";
+        }
+        function needsReload(next) {
+          if (!next) return false;
+          var from = stored();
+          var page = pageRevision();
+          if (page && page !== next) return true;
+          return !!(from && from !== next);
         }
         function isBusy() {
           var playing = Array.prototype.some.call(document.querySelectorAll("audio"), function (audio) {
-            return !audio.paused;
+            return !audio.paused && !audio.ended && audio.currentTime > 0.2;
           });
-          return playing || (lastPlayAt && performance.now() - lastPlayAt < HOLD_MS) || isEditing();
+          return playing || (lastPlayAt && performance.now() - lastPlayAt < HOLD_MS);
         }
         function stamp(next) {
           return String(next).replace(/[^a-zA-Z0-9_-]/g, "-").slice(0, 80);
@@ -116,14 +122,20 @@
           } catch (e) {}
         }
         function reload(next) {
+          if (applying) return;
           applying = true;
           pending = "";
-          clearStoredPages();
-          save(next);
+          var started = false;
           var go = function () {
+            if (started) return;
+            started = true;
+            clearStoredPages();
+            save(next);
             var url = new URL(location.href);
             url.searchParams.set(PARAM, stamp(next));
+            url.searchParams.set("_r", String(Date.now()));
             location.replace(url.pathname + url.search + url.hash);
+            setTimeout(function () { applying = false; }, 4000);
           };
           var jobs = [];
           try {
@@ -138,12 +150,12 @@
               }));
             }
           } catch (e) {}
+          setTimeout(go, 800);
           Promise.all(jobs).then(go, go);
         }
         function apply(next) {
-          var from = stored();
-          if (!from || !next || from === next) {
-            save(next);
+          if (!needsReload(next)) {
+            if (next) save(next);
             return;
           }
           if (isBusy()) {
@@ -170,7 +182,7 @@
         setInterval(function () {
           if (pending) flush();
           check();
-        }, 15000);
+        }, CHECK_MS);
         document.addEventListener("visibilitychange", function () {
           if (pending) flush();
           if (!document.hidden) check();

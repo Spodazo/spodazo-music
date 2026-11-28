@@ -4,7 +4,7 @@ import fs from "fs";
 import path from "path";
 import { registerRoutes } from "./routes";
 import { htmlWithSiteIcons } from "./htmlIcons";
-import { convertStoredImages, prepareFaviconSet, resampleStoredSongs, stripStoredSongs, trimStoredArtwork, warmHomeCardImages } from "./media";
+import { assetVersion, contentRevision, convertStoredImages, prepareFaviconSet, resampleStoredSongs, stripStoredSongs, trimStoredArtwork, warmHomeCardImages } from "./media";
 import { ensureDataDirs, syncBundledImages } from "./paths";
 import { ensureSessionTable, sessionMiddleware } from "./session";
 import { getStore, remapImageFilenames } from "./storage";
@@ -26,7 +26,6 @@ app.use(sessionMiddleware());
 
 ensureDataDirs();
 syncBundledImages();
-stripStoredSongs();
 registerRoutes(app);
 
 async function start() {
@@ -38,37 +37,6 @@ async function start() {
   } catch (err) {
     console.error("[private] could not hide admin-only albums:", err);
   }
-  try {
-    await ensureTempMusicAlbum();
-  } catch (err) {
-    console.error("[temp-music] could not prepare the private album:", err);
-  }
-  try {
-    await remapImageFilenames(await convertStoredImages());
-    await trimStoredArtwork();
-  } catch (err) {
-    console.error("[media] stored image conversion failed:", err);
-  }
-  try {
-    const setup = await (await getStore()).getPlayerSetup();
-    if (setup.favicon) await prepareFaviconSet(setup.favicon);
-  } catch (err) {
-    console.error("[media] favicon prepare failed:", err);
-  }
-  void getStore()
-    .then(async (store) => {
-      const [list, setup] = await Promise.all([store.listAlbums(), store.getPlayerSetup()]);
-      const extras = [setup.logo, setup.collectionCover];
-      for (const item of list) {
-        const album = await store.getAlbumById(item.id);
-        if (!album) continue;
-        extras.push(album.artistThumb, ...album.tracks.map((track) => track.img));
-      }
-      await warmHomeCardImages(list, extras);
-    })
-    .catch((err) => {
-      console.error("[media] home thumb warm failed:", err);
-    });
   const port = Number(process.env.PORT || 3000);
 
   async function pageHtml(source: string): Promise<string> {
@@ -78,6 +46,15 @@ async function start() {
     } catch {
       return source;
     }
+  }
+
+  function pageHtmlWithRevision(source: string): Promise<string> {
+    const revision = `${assetVersion()}:${contentRevision() || "0"}`;
+    const tag = `<meta name="spodazo-rev" content="${revision.replace(/"/g, "")}">`;
+    const stamped = source.includes('name="spodazo-rev"')
+      ? source.replace(/<meta name="spodazo-rev" content="[^"]*">/, tag)
+      : source.replace("</head>", `    ${tag}\n  </head>`);
+    return pageHtml(stamped);
   }
 
   if (process.env.NODE_ENV === "production") {
@@ -120,7 +97,7 @@ async function start() {
         Expires: "0",
       });
       const html = fs.readFileSync(path.join(publicDir, "index.html"), "utf8");
-      res.send(await pageHtml(html));
+      res.send(await pageHtmlWithRevision(html));
     });
   } else {
     const { createServer: createViteServer } = await import("vite");
@@ -143,7 +120,7 @@ async function start() {
       try {
         const indexPath = path.resolve(process.cwd(), "client/index.html");
         const html = await vite.transformIndexHtml(req.originalUrl, fs.readFileSync(indexPath, "utf8"));
-        res.status(200).set({ "Content-Type": "text/html; charset=utf-8" }).end(await pageHtml(html));
+        res.status(200).set({ "Content-Type": "text/html; charset=utf-8" }).end(await pageHtmlWithRevision(html));
       } catch (err) {
         next(err);
       }
@@ -152,14 +129,46 @@ async function start() {
 
   app.listen(port, "0.0.0.0", () => {
     console.log(`[spodazo-music] listening on ${port}`);
-    // Do not wait for this. Rewriting every song before listen leaves the site on 502.
-    void resampleStoredSongs()
-      .then((count) => {
+    // Rewriting songs and pictures before listen leaves the site on Bad Gateway.
+    void (async () => {
+      try {
+        await ensureTempMusicAlbum();
+      } catch (err) {
+        console.error("[temp-music] could not prepare the private album:", err);
+      }
+      try {
+        stripStoredSongs();
+        const count = await resampleStoredSongs();
         if (count) stripStoredSongs();
-      })
-      .catch((err) => {
-        console.error("[media] song resample failed:", err);
-      });
+      } catch (err) {
+        console.error("[media] song prepare failed:", err);
+      }
+      try {
+        await remapImageFilenames(await convertStoredImages());
+        await trimStoredArtwork();
+      } catch (err) {
+        console.error("[media] stored image conversion failed:", err);
+      }
+      try {
+        const setup = await (await getStore()).getPlayerSetup();
+        if (setup.favicon) await prepareFaviconSet(setup.favicon);
+      } catch (err) {
+        console.error("[media] favicon prepare failed:", err);
+      }
+      try {
+        const store = await getStore();
+        const [list, setup] = await Promise.all([store.listAlbums(), store.getPlayerSetup()]);
+        const extras = [setup.logo, setup.collectionCover];
+        for (const item of list) {
+          const album = await store.getAlbumById(item.id);
+          if (!album) continue;
+          extras.push(album.artistThumb, ...album.tracks.map((track) => track.img));
+        }
+        await warmHomeCardImages(list, extras);
+      } catch (err) {
+        console.error("[media] home thumb warm failed:", err);
+      }
+    })();
   });
 }
 

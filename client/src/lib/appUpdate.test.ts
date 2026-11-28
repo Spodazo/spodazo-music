@@ -7,6 +7,7 @@ import {
   readStoredRevision,
   shouldApplyUpdate,
   shouldHoldAppUpdate,
+  shouldReloadForRevision,
   stripBuildParam,
   updateApplyMode,
   versionRevision,
@@ -83,6 +84,13 @@ test("stripBuildParam removes only the update stamp", () => {
   assert.equal(stripBuildParam("https://spodazomusic.com/admin"), "/admin");
 });
 
+test("a saved stamp still reloads when the page itself is older", () => {
+  assert.equal(shouldReloadForRevision("deploy1:200", "deploy1:100", "deploy1:200"), true);
+  assert.equal(shouldReloadForRevision("deploy1:200", "deploy1:200", "deploy1:200"), false);
+  assert.equal(shouldReloadForRevision("", "", "deploy1:200"), false);
+  assert.equal(shouldReloadForRevision("deploy1:100", "", "deploy1:200"), true);
+});
+
 test("visible idle clients cache-bust on deploy and on song, MP3, or lyric changes", () => {
   assert.equal(shouldHoldAppUpdate(false), false);
   assert.equal(shouldHoldAppUpdate(false, 8000), false);
@@ -126,6 +134,8 @@ test("the HTML fallback updater cache-busts song and lyric changes too", () => {
   assert.match(html, /addEventListener\(["']play["']/);
   assert.match(html, /addEventListener\(["']pause["']/);
   assert.match(html, /addEventListener\(["']ended["']/);
-  assert.match(html, /spodazo-album-v1:/);
+  assert.match(html, /spodazo-rev/);
+  assert.match(html, /needsReload/);
+  assert.match(html, /setTimeout\(go, 800\)/);
   assert.doesNotMatch(html, /fromBuild === toBuild/);
 });

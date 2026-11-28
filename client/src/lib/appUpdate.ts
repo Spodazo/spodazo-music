@@ -4,7 +4,7 @@ import { markRestoreAfterAppUpdate } from "./lastPlace";
 
 const BUILD_PARAM = "_spodazo";
 const REVISION_KEY = "spodazo-music-app-rev";
-const CHECK_MS = 15000;
+const CHECK_MS = 5000;
 const NO_STORE: RequestInit = {
   cache: "no-store",
   headers: { "Cache-Control": "no-cache", Pragma: "no-cache" },
@@ -37,6 +37,18 @@ export function shouldApplyUpdate(current: string, next: string): boolean {
   return Boolean(current && next && current !== next);
 }
 
+export function shouldReloadForRevision(stored: string, page: string, next: string): boolean {
+  if (!next) return false;
+  if (page && page !== next) return true;
+  return Boolean(stored && stored !== next);
+}
+
+export function readPageRevision(): string {
+  if (typeof document === "undefined") return "";
+  const content = document.querySelector('meta[name="spodazo-rev"]')?.getAttribute("content") || "";
+  return content.trim();
+}
+
 /** Deploy/code stamp changed — phones must pick up the new JS even mid-listen. */
 export function isCodeUpdate(current: string, next: string): boolean {
   const from = current.split(":")[0] || "";
@@ -63,10 +75,11 @@ export function shouldHoldAppUpdate(listening: boolean, msSincePlay = Number.POS
   return listening || msSincePlay < UPDATE_PLAY_HOLD_MS;
 }
 
-export function buildReloadUrl(href: string, build: string): string {
+export function buildReloadUrl(href: string, build: string, nonce = ""): string {
   const url = new URL(href, appOrigin());
   const stamp = build.replace(/[^a-zA-Z0-9_-]/g, "-").slice(0, 80) || String(Date.now());
   url.searchParams.set(BUILD_PARAM, stamp);
+  if (nonce) url.searchParams.set("_r", nonce.replace(/[^a-zA-Z0-9]/g, "").slice(0, 16));
   return `${url.pathname}${url.search}${url.hash}`;
 }
 
@@ -127,14 +140,9 @@ function dropBuildFromAddress() {
 }
 
 function isListening(): boolean {
-  return Array.from(document.querySelectorAll("audio")).some((audio) => !audio.paused);
-}
-
-function isEditing(): boolean {
-  const el = document.activeElement;
-  if (!(el instanceof HTMLElement)) return false;
-  const tag = el.tagName;
-  return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || el.isContentEditable;
+  return Array.from(document.querySelectorAll("audio")).some((audio) => {
+    return !audio.paused && !audio.ended && audio.currentTime > 0.2;
+  });
 }
 
 /** Drop stale listing caches and tell open pages to refetch. Does not remount audio. */
@@ -149,12 +157,15 @@ export function applyCatalogRefresh() {
 }
 
 export async function applyAppUpdate(revision: string): Promise<void> {
-  writeStoredRevision(revision);
   markRestoreAfterAppUpdate();
   clearHomeClientCache();
   clearAlbumClientCache();
-  await clearStaleAppCaches();
-  window.location.replace(buildReloadUrl(window.location.href, revision));
+  await Promise.race([
+    clearStaleAppCaches().catch(() => undefined),
+    new Promise((resolve) => window.setTimeout(resolve, 800)),
+  ]);
+  writeStoredRevision(revision);
+  window.location.replace(buildReloadUrl(window.location.href, revision, String(Date.now())));
 }
 
 export function watchAppUpdates() {
@@ -171,7 +182,7 @@ export function watchAppUpdates() {
   }
 
   function isBusy() {
-    return shouldHoldAppUpdate(isListening(), msSincePlay()) || isEditing();
+    return shouldHoldAppUpdate(isListening(), msSincePlay());
   }
 
   async function reloadNow(revision: string) {
@@ -202,18 +213,20 @@ export function watchAppUpdates() {
       const body = (await res.json()) as AppVersionInfo;
       const revision = versionRevision(body);
       if (!revision) return;
+      const page = readPageRevision();
       if (!current) {
         const stored = readStoredRevision();
-        if (stored && shouldApplyUpdate(stored, revision)) {
-          await applyWhenIdle(stored, revision);
+        if (shouldReloadForRevision(stored, page, revision)) {
+          const from = stored && stored !== revision ? stored : page;
+          await applyWhenIdle(from, revision);
           return;
         }
         current = revision;
         writeStoredRevision(revision);
         return;
       }
-      if (!shouldApplyUpdate(current, revision)) return;
-      await applyWhenIdle(current, revision);
+      if (!shouldReloadForRevision(current, page, revision)) return;
+      await applyWhenIdle(current === revision ? page : current, revision);
     } catch {
       /* offline */
     }
