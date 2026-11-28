@@ -693,7 +693,8 @@ export default function AlbumPage() {
     // Intro / Bible verses stay visible unless the user opens Sing Along.
     // Opening or playing a song again always brings the intro back.
     showIntroduction();
-    const sameSong = active === index && Boolean(currentUrlRef.current);
+    const sameFile = active === index && currentUrlRef.current === albumRef.current?.tracks[index]?.audioUrl;
+    const sameSong = Boolean(currentUrlRef.current) && sameFile;
     if (!sameSong) playAt(index, autoplay);
     else showPlayingCover();
     setModalOpen(true);

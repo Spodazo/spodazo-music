@@ -32,14 +32,14 @@ test("versionRevision changes when songs or lyrics change without a deploy", () 
   assert.equal(versionRevision({ build: "", catalog: "1" }), "");
 });
 
-test("buildReloadUrl stamps the build and keeps the song hash", () => {
+test("buildReloadUrl stamps the full revision so a lyric or MP3 change cannot reuse the old page", () => {
   assert.equal(
     buildReloadUrl("https://spodazomusic.com/echoes-of-storms#armor-of-god", "railwaysha1234567890"),
-    "/echoes-of-storms?_spodazo=railwaysha123456#armor-of-god",
+    "/echoes-of-storms?_spodazo=railwaysha1234567890#armor-of-god",
   );
   assert.equal(
     buildReloadUrl("https://spodazomusic.com/echoes-of-storms#armor-of-god", "railwaysha1234567890:99"),
-    "/echoes-of-storms?_spodazo=railwaysha123456#armor-of-god",
+    "/echoes-of-storms?_spodazo=railwaysha1234567890-99#armor-of-god",
   );
 });
 
@@ -83,10 +83,10 @@ test("stripBuildParam removes only the update stamp", () => {
   assert.equal(stripBuildParam("https://spodazomusic.com/admin"), "/admin");
 });
 
-test("visible idle clients refresh on deploy and on song add/replace", () => {
+test("visible idle clients cache-bust on deploy and on song, MP3, or lyric changes", () => {
   assert.equal(shouldHoldAppUpdate(false), false);
   assert.equal(shouldHoldAppUpdate(false, 8000), false);
-  assert.equal(updateApplyMode("deploy1:100", "deploy1:200"), "catalog");
+  assert.equal(updateApplyMode("deploy1:100", "deploy1:200"), "reload");
   assert.equal(updateApplyMode("deploy1:100", "deploy2:100"), "reload");
   assert.equal(updateApplyMode("deploy1:100", "deploy1:100"), "none");
 });
@@ -98,25 +98,27 @@ test("a playing or just-started song is never yanked by a full-page reload", () 
   assert.equal(shouldHoldAppUpdate(false, 6000), false);
 });
 
-test("a deploy cache-bust waits for active playback to pause or end", () => {
+test("a deploy or catalog cache-bust waits for active playback to pause or end", () => {
   const src = readFileSync(new URL("./appUpdate.ts", import.meta.url), "utf8");
   const apply = src.slice(src.indexOf("async function applyWhenIdle"), src.indexOf("async function check"));
-  assert.match(apply, /mode === "catalog"/);
+  assert.match(apply, /updateApplyMode\(from, revision\) !== "reload"/);
+  assert.match(apply, /applyCatalogRefresh\(\)/);
   assert.match(apply, /isBusy/);
   assert.match(apply, /pendingRevision = revision/);
   assert.match(apply, /await reloadNow\(revision\)/);
+  assert.doesNotMatch(apply, /applyCatalog\(revision\)/);
   assert.match(src, /querySelectorAll\("audio"\)/);
   assert.match(src, /addEventListener\(\s*"play"/);
   assert.match(src, /addEventListener\(\s*"pause"/);
   assert.match(src, /addEventListener\(\s*"ended"/);
   assert.equal(updateApplyMode("deploy1:100", "deploy2:100"), "reload");
-  assert.equal(updateApplyMode("deploy1:100", "deploy1:200"), "catalog");
+  assert.equal(updateApplyMode("deploy1:100", "deploy1:200"), "reload");
 });
 
-test("the HTML fallback updater also protects active playback", () => {
+test("the HTML fallback updater cache-busts song and lyric changes too", () => {
   const html = readFileSync(new URL("../../index.html", import.meta.url), "utf8");
   assert.match(html, /spodazo-music-app-rev/);
-  assert.match(html, /\/api\/version/);
+  assert.match(html, /\/api\/version\?t=/);
   assert.match(html, /location\.replace/);
   assert.match(html, /querySelectorAll\(["']audio["']\)/);
   assert.match(html, /audio\.paused/);
@@ -124,4 +126,6 @@ test("the HTML fallback updater also protects active playback", () => {
   assert.match(html, /addEventListener\(["']play["']/);
   assert.match(html, /addEventListener\(["']pause["']/);
   assert.match(html, /addEventListener\(["']ended["']/);
+  assert.match(html, /spodazo-album-v1:/);
+  assert.doesNotMatch(html, /fromBuild === toBuild/);
 });

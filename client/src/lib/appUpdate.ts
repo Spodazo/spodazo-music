@@ -46,7 +46,10 @@ export function isCodeUpdate(current: string, next: string): boolean {
 
 export function updateApplyMode(current: string, next: string): UpdateApplyMode {
   if (!shouldApplyUpdate(current, next)) return "none";
-  return isCodeUpdate(current, next) ? "reload" : "catalog";
+  // A deploy, a new song, a replaced MP3, and edited lyrics all use the same
+  // cache-busting reload. Recording the new stamp without reloading is what
+  // left phones on the old app, the old file, and the old words.
+  return "reload";
 }
 
 /** Protect Safari's startup pause and give a newly started song time to settle. */
@@ -62,9 +65,13 @@ export function shouldHoldAppUpdate(listening: boolean, msSincePlay = Number.POS
 
 export function buildReloadUrl(href: string, build: string): string {
   const url = new URL(href, appOrigin());
-  const stamp = build.includes(":") ? build.split(":")[0] : build;
-  url.searchParams.set(BUILD_PARAM, stamp.slice(0, 16) || String(Date.now()));
+  const stamp = build.replace(/[^a-zA-Z0-9_-]/g, "-").slice(0, 80) || String(Date.now());
+  url.searchParams.set(BUILD_PARAM, stamp);
   return `${url.pathname}${url.search}${url.hash}`;
+}
+
+function versionUrl(): string {
+  return `/api/version?t=${Date.now()}`;
 }
 
 export function stripBuildParam(href: string): string {
@@ -123,6 +130,13 @@ function isListening(): boolean {
   return Array.from(document.querySelectorAll("audio")).some((audio) => !audio.paused);
 }
 
+function isEditing(): boolean {
+  const el = document.activeElement;
+  if (!(el instanceof HTMLElement)) return false;
+  const tag = el.tagName;
+  return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || el.isContentEditable;
+}
+
 /** Drop stale listing caches and tell open pages to refetch. Does not remount audio. */
 export function applyCatalogRefresh() {
   clearHomeClientCache();
@@ -157,7 +171,7 @@ export function watchAppUpdates() {
   }
 
   function isBusy() {
-    return shouldHoldAppUpdate(isListening(), msSincePlay());
+    return shouldHoldAppUpdate(isListening(), msSincePlay()) || isEditing();
   }
 
   async function reloadNow(revision: string) {
@@ -168,22 +182,11 @@ export function watchAppUpdates() {
     await applyAppUpdate(revision);
   }
 
-  function applyCatalog(revision: string) {
-    current = revision;
-    pendingRevision = "";
-    writeStoredRevision(revision);
-    applyCatalogRefresh();
-  }
-
-  /** Deploy: reload as soon as playback is idle. Song edits: refetch, never reload. */
+  /** Deploy, new songs, replaced MP3s, and lyric edits all reload once playback is idle. */
   async function applyWhenIdle(from: string, revision: string) {
     if (applying) return;
-    const mode = updateApplyMode(from, revision);
-    if (mode === "catalog") {
-      applyCatalog(revision);
-      return;
-    }
-    if (mode !== "reload") return;
+    if (updateApplyMode(from, revision) !== "reload") return;
+    applyCatalogRefresh();
     if (isBusy()) {
       pendingRevision = revision;
       return;
@@ -194,7 +197,7 @@ export function watchAppUpdates() {
   async function check() {
     if (applying) return;
     try {
-      const res = await fetch("/api/version", NO_STORE);
+      const res = await fetch(versionUrl(), NO_STORE);
       if (!res.ok) return;
       const body = (await res.json()) as AppVersionInfo;
       const revision = versionRevision(body);
@@ -203,7 +206,6 @@ export function watchAppUpdates() {
         const stored = readStoredRevision();
         if (stored && shouldApplyUpdate(stored, revision)) {
           await applyWhenIdle(stored, revision);
-          if (!applying) current = revision;
           return;
         }
         current = revision;
@@ -261,6 +263,9 @@ export function watchAppUpdates() {
     },
     true,
   );
+  document.addEventListener("focusout", () => {
+    window.setTimeout(flushPending, 0);
+  }, true);
   window.addEventListener("pageshow", () => {
     if (pendingRevision) flushPending();
     void check();
