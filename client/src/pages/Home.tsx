@@ -163,6 +163,7 @@ export default function HomePage() {
         </div>
       </div>
       <footer className="home-foot">
+        <Link href="/playlists" className="home-foot-playlists">Playlists</Link>
         {[...new Set(albums.map((album) => creditLine(album.artists, album.credits)).filter(Boolean))].map((line) => (
           <p key={line} className="home-foot-credit">{line}</p>
         ))}
