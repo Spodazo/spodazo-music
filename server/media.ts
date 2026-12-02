@@ -163,6 +163,84 @@ export function sendSongFile(res: Response, full: string) {
   );
 }
 
+/** Phone speakers sit under the file. A gain node on the element locks the browser. */
+export const MOBILE_SONG_BOOST_DB = 6;
+
+export function mobileBoostFilter(): string {
+  return `volume=${MOBILE_SONG_BOOST_DB}dB,alimiter=limit=0.97`;
+}
+
+function songBoostDir(): string {
+  return path.join(dataDir(), "song-boost");
+}
+
+export function mobileBoostPath(filename: string): string {
+  return path.join(songBoostDir(), path.basename(filename));
+}
+
+/** A louder copy that is already written and still matches the stored song. */
+export function readyMobileBoost(full: string): string | null {
+  const dest = mobileBoostPath(full);
+  if (!fs.existsSync(dest)) return null;
+  try {
+    const source = fs.statSync(full);
+    const boosted = fs.statSync(dest);
+    if (boosted.size <= 1024 || boosted.mtimeMs + 1 < source.mtimeMs) return null;
+    return dest;
+  } catch {
+    return null;
+  }
+}
+
+const boostInflight = new Map<string, Promise<string | null>>();
+
+/** Write a louder MP3 for phones. The stored song is left as desktop hears it. */
+export function ensureMobileBoost(full: string): Promise<string | null> {
+  const ready = readyMobileBoost(full);
+  if (ready) return Promise.resolve(ready);
+  const existing = boostInflight.get(full);
+  if (existing) return existing;
+  const job = (async () => {
+    if (!(await ffmpegAvailable())) return null;
+    fs.mkdirSync(songBoostDir(), { recursive: true });
+    const dest = mobileBoostPath(full);
+    const tmp = `${dest}.tmp.mp3`;
+    try {
+      await execFileAsync(
+        "ffmpeg",
+        ["-y", "-i", full, "-af", mobileBoostFilter(), "-codec:a", "libmp3lame", "-q:a", "2", "-map_metadata", "-1", tmp],
+        { timeout: 180000 },
+      );
+      if (!fs.existsSync(tmp) || fs.statSync(tmp).size <= 1024) return null;
+      fs.renameSync(tmp, dest);
+      prepareMp3(dest);
+      return readyMobileBoost(full);
+    } catch (err) {
+      console.error(`[media] could not boost ${path.basename(full)}:`, err);
+      return null;
+    } finally {
+      if (fs.existsSync(tmp)) fs.unlinkSync(tmp);
+    }
+  })().finally(() => {
+    boostInflight.delete(full);
+  });
+  boostInflight.set(full, job);
+  return job;
+}
+
+export async function warmMobileSongBoosts(): Promise<number> {
+  const dir = songsDir();
+  if (!fs.existsSync(dir)) return 0;
+  let ready = 0;
+  for (const name of fs.readdirSync(dir)) {
+    if (!name.toLowerCase().endsWith(".mp3")) continue;
+    const full = path.join(dir, name);
+    if (await ensureMobileBoost(full)) ready += 1;
+  }
+  if (ready) console.log(`[media] phone boost ready for ${ready} song${ready === 1 ? "" : "s"}`);
+  return ready;
+}
+
 export function audioUrl(filename: string): string {
   if (!filename) return "";
   // Do not end the path in .mp3. Cloudflare treats that extension as a static file and

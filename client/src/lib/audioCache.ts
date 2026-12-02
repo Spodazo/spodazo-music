@@ -685,14 +685,33 @@ export function mediaUrl(url: string, time = 0): string {
   return base;
 }
 
-export function sameSong(audio: HTMLAudioElement, url: string): boolean {
-  const current = (audio.currentSrc || audio.src || "").split("#")[0];
-  if (!current || !url) return false;
+/** Drop the mobile loudness flag so the same file is not treated as a new song. */
+export function songIdentity(url: string): string {
   try {
-    return current === new URL(url.split("#")[0], window.location.href).href;
+    const parsed = new URL(url.split("#")[0], window.location.href);
+    parsed.searchParams.delete("boost");
+    return parsed.href;
   } catch {
-    return current === url.split("#")[0];
+    return url.split("#")[0].replace(/([?&])boost=1(?=&|$)/, "$1").replace(/[?&]$/, "");
   }
+}
+
+/**
+ * Phones ignore element volume, and a gain node locks the browser until a restart.
+ * The louder file is prepared on the server. Desktop keeps the original.
+ */
+export function withMobileBoost(url: string): string {
+  if (!isMobilePlayback() || !url || /[?&]boost=1(?:&|#|$)/.test(url)) return url;
+  const hashAt = url.indexOf("#");
+  const hash = hashAt >= 0 ? url.slice(hashAt) : "";
+  const base = hashAt >= 0 ? url.slice(0, hashAt) : url;
+  return `${base}${base.includes("?") ? "&" : "?"}boost=1${hash}`;
+}
+
+export function sameSong(audio: HTMLAudioElement, url: string): boolean {
+  const current = audio.currentSrc || audio.src || "";
+  if (!current || !url) return false;
+  return songIdentity(current) === songIdentity(url);
 }
 
 export function pipelineIsDead(audio: HTMLAudioElement): boolean {
@@ -718,7 +737,7 @@ export function isPrematureTrackEnd(currentTime: number, knownDuration: number):
 }
 
 export function assignSrc(audio: HTMLAudioElement, url: string, time = 0, force = false) {
-  const next = mediaUrl(url, time);
+  const next = mediaUrl(withMobileBoost(url), time);
   if (!force) {
     try {
       if (audio.src === new URL(next, window.location.href).href) return;

@@ -6,7 +6,7 @@ import sharp from "sharp";
 import test from "node:test";
 import { execFile } from "child_process";
 import { promisify } from "util";
-import { assetVersion, audioFileVersion, audioUrl, bumpContentRevision, contentRevision, convertStoredImages, convertUploadedImage, encodeIco, FAVICON_PUBLIC_FILES, faviconPublicPath, formatDuration, HOME_CARD_WIDTH, imageUrl, isVbrMp3, LIST_THUMB_WIDTH, mp3DataOffset, mp3DurationSeconds, mp3SampleRate, parseImageWidth, prepareFaviconSet, prepareMp3, preparedImagePath, removeSongFile, shouldConvertImageUpload, shouldStripAudioUpload, stripMp3Tags, stripUploadedSong, trackDownloadName, trimWhiteMargins, warmHomeCardImages, xingFrameLength } from "./media";
+import { assetVersion, audioFileVersion, audioUrl, bumpContentRevision, contentRevision, convertStoredImages, convertUploadedImage, encodeIco, ensureMobileBoost, FAVICON_PUBLIC_FILES, faviconPublicPath, formatDuration, HOME_CARD_WIDTH, imageUrl, isVbrMp3, LIST_THUMB_WIDTH, mp3DataOffset, mp3DurationSeconds, mp3SampleRate, parseImageWidth, prepareFaviconSet, prepareMp3, preparedImagePath, readyMobileBoost, removeSongFile, shouldConvertImageUpload, shouldStripAudioUpload, stripMp3Tags, stripUploadedSong, trackDownloadName, trimWhiteMargins, warmHomeCardImages, xingFrameLength } from "./media";
 
 function mpegFrame(header: number[], size: number, fill = 0x22) {
   const frame = Buffer.alloc(size, fill);
@@ -455,3 +455,55 @@ test("trimWhiteMargins removes a white mat and keeps the artwork", async () => {
   assert.ok((meta.width || 0) >= 120);
   assert.ok((meta.height || 0) >= 96);
 });
+
+test("a phone boost is a louder copy and leaves the stored song alone", async () => {
+  const exec = promisify(execFile);
+  try {
+    await exec("ffmpeg", ["-version"]);
+  } catch {
+    return;
+  }
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "spodazo-boost-"));
+  const previous = process.env.MUSIC_DATA_DIR;
+  process.env.MUSIC_DATA_DIR = dir;
+  const source = path.join(dir, "quiet.mp3");
+  try {
+    await exec("ffmpeg", [
+      "-y",
+      "-f",
+      "lavfi",
+      "-i",
+      "sine=frequency=440:duration=1:sample_rate=44100",
+      "-af",
+      "volume=-20dB",
+      "-codec:a",
+      "libmp3lame",
+      "-q:a",
+      "2",
+      source,
+    ]);
+    const before = await meanVolume(source);
+    const sourceBytes = fs.readFileSync(source);
+    const boosted = await ensureMobileBoost(source);
+    assert.ok(boosted);
+    assert.notEqual(boosted, source);
+    assert.equal(readyMobileBoost(source), boosted);
+    const after = await meanVolume(boosted);
+    assert.ok(after > before + 4, `expected a louder phone copy, before ${before} after ${after}`);
+    assert.deepEqual(fs.readFileSync(source), sourceBytes);
+  } finally {
+    if (previous === undefined) delete process.env.MUSIC_DATA_DIR;
+    else process.env.MUSIC_DATA_DIR = previous;
+  }
+});
+
+async function meanVolume(file: string): Promise<number> {
+  const { stderr } = await promisify(execFile)(
+    "ffmpeg",
+    ["-hide_banner", "-i", file, "-af", "volumedetect", "-f", "null", "-"],
+    { encoding: "utf8" },
+  );
+  const match = stderr.match(/mean_volume:\s*(-?\d+(?:\.\d+)?) dB/);
+  assert.ok(match, stderr);
+  return Number(match[1]);
+}

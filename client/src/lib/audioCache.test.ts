@@ -28,6 +28,8 @@ import {
   shouldRebuildOutput,
   pipelineIsDead,
   playSong,
+  sameSong,
+  withMobileBoost,
   releaseOutput,
   releaseOutputForRouteChange,
   resetOutputRouteStateForTests,
@@ -236,6 +238,8 @@ test("a mobile tap does not construct an AudioContext", async () => {
     assert.equal(constructed, 0);
     assert.equal(audio.paused, false);
     assert.equal(audio.muted, false);
+    assert.match(audio.src, /boost=1/);
+    assert.equal(sameSong(audio as unknown as HTMLAudioElement, "/media/songs/a.mp3"), true);
   } finally {
     restore();
     if (previous) Object.defineProperty(window, "AudioContext", { configurable: true, value: previous });
@@ -268,6 +272,8 @@ test("desktop playSong starts unmuted at full volume", async () => {
   await playSong(audio as unknown as HTMLAudioElement, "/media/songs/a.mp3", 0, false, 1);
   assert.equal(audio.muted, false);
   assert.equal(audio.volume, 1);
+  assert.doesNotMatch(audio.src, /boost=1/);
+  assert.equal(withMobileBoost("/media/audio/a.mp3/play?v=1"), "/media/audio/a.mp3/play?v=1");
   assert.equal(audio.paused, false);
 });
 

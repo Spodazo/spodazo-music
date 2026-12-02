@@ -10,7 +10,7 @@ import { spawnSync } from "child_process";
 import { fileURLToPath } from "url";
 import PDFDocument from "pdfkit";
 import sharp from "sharp";
-import { lyricSectionLabel } from "../shared/lyrics";
+import { isVerseChorusRefrainLabel, lyricSectionLabel } from "../shared/lyrics";
 import type { PublicAlbum, PublicTrack } from "../shared/types";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -148,11 +148,21 @@ function parseLyrics(raw: string): LyricBlock[] {
   const text = normalizeText(raw);
   if (!text || /^lyrics can be added/i.test(text)) return [];
   const blocks: LyricBlock[] = [];
+  const gap = () => {
+    if (blocks.length && blocks[blocks.length - 1].kind !== "blank") blocks.push({ kind: "blank", text: "" });
+  };
   for (const line of text.split("\n")) {
     const trimmed = line.trim();
-    if (!trimmed || /^[-–—"'“”]+$/.test(trimmed) || !/[A-Za-z0-9]/.test(trimmed)) continue;
+    if (!trimmed || /^[-–—"'“”]+$/.test(trimmed) || !/[A-Za-z0-9]/.test(trimmed)) {
+      gap();
+      continue;
+    }
     const section = lyricSectionLabel(trimmed);
     if (section) {
+      if (isVerseChorusRefrainLabel(trimmed)) {
+        gap();
+        continue;
+      }
       if (blocks.length) blocks.push({ kind: "blank", text: "" });
       blocks.push({ kind: "section", text: section });
       continue;

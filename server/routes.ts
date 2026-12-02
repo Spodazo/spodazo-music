@@ -9,7 +9,7 @@ import type { PlayerSetup } from "../shared/types";
 import { loginAdmin, logoutAdmin, requireAdmin } from "./auth";
 import { curatorPasswordMatches, curatorRecoveryError, hashPassword, MIN_PASSWORD_LENGTH } from "./password";
 import { currentIconStamp } from "./htmlIcons";
-import { assetVersion, bumpContentRevision, contentRevision, convertUploadedImage, FAVICON_PUBLIC_FILES, faviconPublicPath, localSongPath, parseImageWidth, prepareFaviconSet, preparedImagePath, removeSongFile, sendSongFile, shouldConvertImageUpload, shouldStripAudioUpload, stripUploadedSong, trackDownloadName, warmHomeCardImages } from "./media";
+import { assetVersion, bumpContentRevision, contentRevision, convertUploadedImage, ensureMobileBoost, FAVICON_PUBLIC_FILES, faviconPublicPath, localSongPath, parseImageWidth, prepareFaviconSet, preparedImagePath, readyMobileBoost, removeSongFile, sendSongFile, shouldConvertImageUpload, shouldStripAudioUpload, stripUploadedSong, trackDownloadName, warmHomeCardImages } from "./media";
 import { imagesDir, songsDir, uniqueFileName } from "./paths";
 import { getStore } from "./storage";
 import { forgetSyncTracks, queueSyncMoves, registerTempMusicRoutes, songFileIsPrivate, withTempMusicLock } from "./tempMusic";
@@ -127,6 +127,13 @@ function trackFields(body: Request["body"], albumId?: string) {
   if (body.img) fields.img = String(body.img);
   if (body.key) fields.key = String(body.key);
   return fields;
+}
+
+function playbackFile(full: string, boost: unknown): string {
+  if (boost !== "1") return full;
+  const ready = readyMobileBoost(full);
+  if (!ready) void ensureMobileBoost(full);
+  return ready || full;
 }
 
 export function registerRoutes(app: Express): void {
@@ -295,7 +302,7 @@ export function registerRoutes(app: Express): void {
       res.status(404).end();
       return;
     }
-    sendSongFile(res, full);
+    sendSongFile(res, playbackFile(full, req.query.boost));
   });
 
   app.get("/api/songs/:albumSlug/:trackSlug", async (req, res) => {
@@ -805,7 +812,8 @@ export function registerRoutes(app: Express): void {
     }
     // Send the file from byte 0. Skipping an ID3 offset here makes Range numbers
     // disagree with the file, and iOS then stops the song after the first chunk.
-    sendSongFile(res, full);
+    // A missing phone copy must not delay this response — play() is already in the tap.
+    sendSongFile(res, playbackFile(full, req.query.boost));
   }
 
   app.get("/media/songs/:file", sendPublicSong);

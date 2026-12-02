@@ -4,7 +4,7 @@ import fs from "fs";
 import path from "path";
 import { registerRoutes } from "./routes";
 import { htmlWithSiteIcons } from "./htmlIcons";
-import { assetVersion, contentRevision, convertStoredImages, prepareFaviconSet, resampleStoredSongs, stripStoredSongs, trimStoredArtwork, warmHomeCardImages } from "./media";
+import { assetVersion, contentRevision, convertStoredImages, prepareFaviconSet, resampleStoredSongs, stripStoredSongs, trimStoredArtwork, warmHomeCardImages, warmMobileSongBoosts } from "./media";
 import { ensureDataDirs, syncBundledImages } from "./paths";
 import { ensureSessionTable, sessionMiddleware } from "./session";
 import { getStore, remapImageFilenames } from "./storage";
@@ -140,6 +140,7 @@ async function start() {
         stripStoredSongs();
         const count = await resampleStoredSongs();
         if (count) stripStoredSongs();
+        await warmMobileSongBoosts();
       } catch (err) {
         console.error("[media] song prepare failed:", err);
       }
