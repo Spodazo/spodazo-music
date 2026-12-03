@@ -5,7 +5,6 @@ import path from "node:path";
 import test from "node:test";
 import type { AddressInfo } from "node:net";
 import express from "express";
-import { enforceAdminOnlyAlbums, enforceLinkOnlyAlbums } from "./privateAlbums";
 import { songsDir } from "./paths";
 import { registerRoutes } from "./routes";
 import { sessionMiddleware } from "./session";
@@ -51,7 +50,7 @@ test("a hidden album and its song stay off the public site", async () => {
     fs.writeFileSync(path.join(songsDir(), track.file), mp3());
     assert.equal((await fetch(`${api}/api/albums/heart-songs`)).status, 200);
 
-    await enforceAdminOnlyAlbums();
+    await store.updateAlbum(album.id, { hidden: true });
     const hidden = await store.getAlbumBySlug("heart-songs");
     assert.equal(hidden?.hidden, true);
     assert.equal((await fetch(`${api}/api/albums/heart-songs`)).status, 404);
@@ -121,7 +120,7 @@ test("Josh stays off the home page and opens from its link", async () => {
     });
     fs.writeFileSync(path.join(songsDir(), track.file), mp3());
 
-    await enforceLinkOnlyAlbums();
+    await store.updateAlbum(album.id, { hidden: true });
     assert.equal((await store.getAlbumBySlug("josh-drafts"))?.hidden, true);
     const list = (await (await fetch(`${api}/api/albums`)).json()) as { slug: string }[];
     assert.equal(list.some((item) => item.slug === "josh-drafts"), false);
@@ -151,7 +150,7 @@ test("Josh stays off the home page and opens from its link", async () => {
       body: JSON.stringify({ hidden: false }),
     });
     const body = (await kept.json()) as { hidden: boolean };
-    assert.equal(body.hidden, true);
+    assert.equal(body.hidden, false);
   } finally {
     server.close();
     if (previous.data === undefined) delete process.env.MUSIC_DATA_DIR;

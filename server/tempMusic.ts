@@ -197,12 +197,9 @@ async function ensureSyncAlbum(folderName: string): Promise<Album> {
   const title = folderName || TEMP_MUSIC_TITLE;
   const existing = await store.getAlbumBySlug(slug);
   if (existing) {
-    const patch: { hidden?: boolean; title?: string } = {};
-    if (!existing.hidden) patch.hidden = true;
-    if (existing.title !== title) patch.title = title;
-    if (Object.keys(patch).length) {
-      const updated = await store.updateAlbum(existing.id, patch);
-      return updated ? { ...updated, hidden: true } : { ...existing, hidden: true, title };
+    if (existing.title !== title) {
+      const updated = await store.updateAlbum(existing.id, { title });
+      return updated || { ...existing, title };
     }
     return existing;
   }

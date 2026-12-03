@@ -208,7 +208,7 @@ test("Desktop folder syncs into a private Temp Music album", async () => {
     });
     assert.equal(unhide.status, 200);
     const unhidden = (await unhide.json()) as { hidden: boolean };
-    assert.equal(unhidden.hidden, true);
+    assert.equal(unhidden.hidden, false);
     const removedAlbum = await fetch(`${api}/api/admin/albums/${temp.id}`, { method: "DELETE", headers: { Cookie: cookie } });
     assert.equal(removedAlbum.status, 400);
 

@@ -1484,20 +1484,18 @@ function AlbumCoverRow({
                 >
                   ⋮⋮
                 </button>
-                {isSyncAlbumSlug(album.slug) || isLinkOnlyAlbum(album) ? null : (
-                  <button
-                    type="button"
-                    className="album-cover-edit"
-                    disabled={visibilityId === album.id}
-                    title={album.hidden ? "Show this album on the public site" : "Hide this album from the public site"}
-                    onClick={() => {
-                      setVisibilityId(album.id);
-                      void onVisibility(album).finally(() => setVisibilityId((current) => (current === album.id ? null : current)));
-                    }}
-                  >
-                    {album.hidden ? "Unhide" : "Hide"}
-                  </button>
-                )}
+                <button
+                  type="button"
+                  className="album-cover-edit"
+                  disabled={visibilityId === album.id}
+                  title={album.hidden ? "Show this album on the public site" : "Hide this album from the public site"}
+                  onClick={() => {
+                    setVisibilityId(album.id);
+                    void onVisibility(album).finally(() => setVisibilityId((current) => (current === album.id ? null : current)));
+                  }}
+                >
+                  {album.hidden ? "Unhide" : "Hide"}
+                </button>
                 <button type="button" className="album-cover-edit" onClick={() => void onEdit(album.slug)}>
                   Edit
                 </button>

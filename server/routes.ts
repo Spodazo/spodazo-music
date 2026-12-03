@@ -515,13 +515,7 @@ export function registerRoutes(app: Express): void {
     }
     const files = req.files as Record<string, Express.Multer.File[]> | undefined;
     const fields = albumFields(req.body, true);
-    if (isSyncAlbumSlug(current.slug)) {
-      fields.slug = current.slug;
-      fields.hidden = true;
-    }
-    if (isLinkOnlyAlbum({ slug: fields.slug ?? current.slug, title: fields.title ?? current.title })) {
-      fields.hidden = true;
-    }
+    if (isSyncAlbumSlug(current.slug)) fields.slug = current.slug;
     if (files?.hero?.[0]) fields.heroPortrait = files.hero[0].filename;
     if (files?.thumb?.[0]) fields.thumb = files.thumb[0].filename;
     if (files?.artist?.[0]) fields.artistThumb = files.artist[0].filename;
@@ -776,11 +770,7 @@ export function registerRoutes(app: Express): void {
 
   app.post("/api/admin/albums/:id/visibility", requireAdmin, async (req, res) => {
     const store = await getStore();
-    const current = await store.getAlbumById(req.params.id);
-    const hidden =
-      (current ? isSyncAlbumSlug(current.slug) || isLinkOnlyAlbum(current) : false) ||
-      req.body?.hidden === true ||
-      req.body?.hidden === "true";
+    const hidden = req.body?.hidden === true || req.body?.hidden === "true";
     const updated = await store.updateAlbum(req.params.id, { hidden });
     if (!updated) {
       res.status(404).json({ error: "Album not found" });
