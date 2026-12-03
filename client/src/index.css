@@ -1558,6 +1558,45 @@ button.t-play-icon {
 .player-setup-card button,
 .curator-card > button { margin: 0; flex: none; }
 .curator-card { align-items: flex-start; }
+.visitors-card h2 { margin: 0 0 4px; }
+.visit-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin: 16px 0 8px;
+}
+.visit-stats dt {
+  margin: 0;
+  color: var(--muted);
+  font-size: calc(13px * 1.2);
+}
+.visit-stats dd {
+  margin: 2px 0 0;
+  font-size: 1.6em;
+}
+.visit-pages {
+  width: 100%;
+  margin-top: 12px;
+  border-collapse: collapse;
+}
+.visit-pages th,
+.visit-pages td {
+  text-align: left;
+  padding: 6px 8px 6px 0;
+}
+.visit-pages th:last-child,
+.visit-pages td:last-child { text-align: right; }
+.visit-recent {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+}
+.visit-recent li {
+  display: grid;
+  grid-template-columns: 9em 1fr auto;
+  gap: 12px;
+  padding: 6px 0;
+}
 .curator-fields {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -2559,6 +2598,8 @@ button.t-play-icon {
   .player-setup-card button,
   .curator-card > button { width: 100%; }
   .curator-fields { grid-template-columns: 1fr; }
+  .visit-stats { grid-template-columns: 1fr 1fr; }
+  .visit-recent li { grid-template-columns: 1fr; }
   .label-full { display: none; }
   .label-short { display: inline; }
   .album-cover-item,

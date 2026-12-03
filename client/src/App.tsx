@@ -1,5 +1,6 @@
 import { Component, lazy, Suspense, useEffect, type ReactNode } from "react";
-import { Route, Switch } from "wouter";
+import { Route, Switch, useLocation } from "wouter";
+import { recordVisit } from "./lib/api";
 import AdminPage from "./pages/Admin";
 import AlbumPage from "./pages/Album";
 import HomePage from "./pages/Home";
@@ -54,10 +55,17 @@ function SongRoute() {
 }
 
 export default function App() {
+  const [location] = useLocation();
+
   useEffect(() => {
     if (!hasPlaylistRecord()) return;
     void syncAdminPlaylists();
   }, []);
+
+  useEffect(() => {
+    if (location.startsWith("/admin")) return;
+    recordVisit(location || "/");
+  }, [location]);
 
   return (
     <Switch>

@@ -32,6 +32,7 @@ import { assignSrc, outputGraphIsStale, pipelineIsDead, playSong, releaseOutput,
 import { writeCachedSetup } from "../lib/homeCache";
 import { applyPalette } from "../lib/palette";
 import { applySiteIcons } from "../lib/siteIcons";
+import VisitorsCard from "./Visitors";
 
 type AdminQueue = {
   albumId: string;
@@ -495,6 +496,8 @@ export default function AdminPage() {
         </div>
       </header>
       {error ? <p className="error">{error}</p> : null}
+
+      <VisitorsCard />
 
       <section className="card curator-card">
         <div>

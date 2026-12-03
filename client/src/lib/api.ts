@@ -32,6 +32,30 @@ export function fetchAlbum(slug: string): Promise<PublicAlbum> {
   return fetch(`/api/albums/${encodeURIComponent(slug)}`, NO_STORE).then((res) => parse<PublicAlbum>(res));
 }
 
+export type VisitSummary = {
+  since: string | null;
+  opens: number;
+  people: number;
+  yours: number;
+  scanners: number;
+  pages: Array<{ path: string; opens: number }>;
+  recent: Array<{ at: string; path: string; browser: string; country: string }>;
+};
+
+export function recordVisit(path: string): void {
+  const body = JSON.stringify({ path });
+  void fetch("/api/visits", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body,
+    keepalive: true,
+  }).catch(() => undefined);
+}
+
+export function fetchVisits(): Promise<VisitSummary> {
+  return fetch("/api/admin/visits", NO_STORE).then((res) => parse<VisitSummary>(res));
+}
+
 export function adminMe(): Promise<{ admin: boolean }> {
   return fetch("/api/admin/me").then((res) => parse<{ admin: boolean }>(res));
 }

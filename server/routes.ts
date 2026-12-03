@@ -12,6 +12,7 @@ import { currentIconStamp } from "./htmlIcons";
 import { assetVersion, bumpContentRevision, contentRevision, convertUploadedImage, ensureMobileBoost, FAVICON_PUBLIC_FILES, faviconPublicPath, localSongPath, parseImageWidth, prepareFaviconSet, preparedImagePath, readyMobileBoost, removeSongFile, sendSongFile, shouldConvertImageUpload, shouldStripAudioUpload, stripUploadedSong, trackDownloadName, warmHomeCardImages } from "./media";
 import { imagesDir, songsDir, uniqueFileName } from "./paths";
 import { getStore } from "./storage";
+import { recordVisit, visitSummary } from "./visitors";
 import { forgetSyncTracks, queueSyncMoves, registerTempMusicRoutes, songFileIsPrivate, withTempMusicLock } from "./tempMusic";
 
 const NO_STORE_HEADERS = {
@@ -344,6 +345,21 @@ export function registerRoutes(app: Express): void {
       [{ thumb: album.thumb, heroPortrait: album.heroPortrait }],
       [album.artistThumb, ...album.tracks.map((track) => track.img)],
     );
+  });
+
+  app.post("/api/visits", async (req, res) => {
+    try {
+      await recordVisit(req, res, req.body?.path);
+      res.json({ ok: true });
+    } catch (err) {
+      console.error("[visits] could not record a page open:", err);
+      res.status(500).json({ error: "Could not record this visit" });
+    }
+  });
+
+  app.get("/api/admin/visits", requireAdmin, async (_req, res) => {
+    res.set(NO_STORE_HEADERS);
+    res.json(await visitSummary());
   });
 
   app.get("/api/admin/me", (req, res) => {
