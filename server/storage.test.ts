@@ -32,7 +32,7 @@ test("JSON store seeds Echoes and supports album/track admin writes", async () =
   const album = await store.createAlbum({
     slug: "second-watch",
     title: "Second Watch",
-    artists: "Brody Vale",
+    artists: "Brody KInloch",
     heroPortrait: "",
     thumb: "",
     sortOrder: 2,
@@ -46,7 +46,7 @@ test("JSON store seeds Echoes and supports album/track admin writes", async () =
     n: 1,
     title: "First Light",
     scripture: "Psalm 1",
-    vocals: "Brody Vale",
+    vocals: "Brody KInloch",
     file: "first-light.mp3",
     img: "first-light.webp",
     key: "s1",
@@ -60,7 +60,7 @@ test("JSON store seeds Echoes and supports album/track admin writes", async () =
   assert.equal(loaded.tracks.length, 1);
   assert.equal(loaded.tracks[0].id, track.id);
   assert.equal(loaded.tracks[0].introduction, "A short note before the lyrics.");
-  assert.equal(loaded.tracks[0].vocals, "Brody Vale");
+  assert.equal(loaded.tracks[0].vocals, "Brody KInloch");
   assert.equal((await store.updateTrack(track.id, { vocals: "Eden Blue" }))?.vocals, "Eden Blue");
   assert.equal(loaded.tracks[0].durationLabel, "");
 

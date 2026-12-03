@@ -4,7 +4,6 @@ import fs from "fs/promises";
 import path from "path";
 import { fileURLToPath } from "url";
 import {
-  isSyncFolderName,
   isTempMusicFileName,
   normalizeSyncName,
   stableSnapshots,
@@ -177,28 +176,8 @@ async function snapshotTree(dir: string): Promise<TreeSnap> {
     }
     if (!insideRoot(rootReal, real)) continue;
     const display = entry.name.normalize("NFC");
-    if (stat.isDirectory()) {
-      if (!isSyncFolderName(display)) continue;
-      folders.push(display);
-      const children = await fs.readdir(full, { withFileTypes: true });
-      for (const child of children) {
-        if (child.name.startsWith(".")) continue;
-        const childName = normalizeSyncName(child.name);
-        if (!isTempMusicFileName(childName)) continue;
-        const childFull = path.join(full, child.name);
-        let childReal = childFull;
-        let childStat: Awaited<ReturnType<typeof fs.stat>>;
-        try {
-          childReal = await fs.realpath(childFull);
-          childStat = await fs.stat(childFull);
-        } catch {
-          continue;
-        }
-        if (!childStat.isFile() || !insideRoot(rootReal, childReal)) continue;
-        files.push({ name: `${display}/${childName}`, size: childStat.size, mtimeMs: childStat.mtimeMs });
-      }
-      continue;
-    }
+    // Only songs sitting directly in Temp Music belong to the Temp Music album.
+    if (stat.isDirectory()) continue;
     if (!stat.isFile()) continue;
     const fileName = normalizeSyncName(entry.name);
     if (!isTempMusicFileName(fileName)) continue;

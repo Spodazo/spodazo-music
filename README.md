@@ -52,11 +52,14 @@ Artwork in `media/images/` is copied onto the volume on startup. Songs must be u
 
 ## Backup
 
+The live catalog, songs, and artwork are copied onto this Mac every day at 2:15am.
+
 ```bash
+npm run db:backup:install
 npm run db:backup
 ```
 
-Writes a Postgres custom dump when `DATABASE_URL` is set, otherwise a tarball of `MUSIC_DATA_DIR`.
+Dumps are kept for 30 days in `~/Library/Application Support/Spodazo Music/Backups`. A song or picture removed from the app is kept in that folder’s archive for 30 days.
 
 ## Stack
 

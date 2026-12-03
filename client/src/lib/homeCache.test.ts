@@ -48,7 +48,7 @@ function album(partial: Partial<AlbumListItem>): AlbumListItem {
     title: "Echoes of Storms",
     tagline: "",
     credits: "",
-    artists: "Brody Vale with Eden Blue",
+    artists: "Brody KInloch with Eden Blue",
     copyright: "",
     heroPortrait: "Echoes Background.webp",
     thumb: "Echoes of Storms.webp",
@@ -88,7 +88,7 @@ test("home cache keeps last-known image URLs when only the deploy stamp changes"
   const next = cacheAlbumsFromNetwork([
     album({
       title: "Echoes of Storms",
-      artists: "Brody Vale with Eden Blue",
+      artists: "Brody KInloch with Eden Blue",
       heroUrl: "/media/images/Echoes%20Background.webp?v=new&w=720",
       thumbUrl: "/media/images/Echoes%20of%20Storms.webp?v=new&w=720",
     }),

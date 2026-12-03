@@ -235,73 +235,20 @@ test("Desktop folder syncs into a private Temp Music album", async () => {
     });
     assert.equal(adminAudio.status, 200);
 
-    const christmas = path.join(folder, "Christmas 2026");
+    const keptAlbum = await store.createAlbum({ slug: "come-see-the-child", title: "Come See the Child", hidden: true });
+    await store.createTrack({ albumId: keptAlbum.id, title: "Come See the Child", file: "come-see.mp3", slug: "come-see-the-child" });
+    const christmas = path.join(folder, "Come See the Child");
     fs.mkdirSync(christmas);
-    const emptyFolder = await syncTempMusicFolder(config);
-    assert.equal(emptyFolder.ok, true);
-    const created = (await (await fetch(`${api}/api/sync/temp-music`, { headers: { Authorization: `Bearer ${TOKEN}` } })).json()) as {
-      albums: { slug: string; title: string; hidden: boolean; tracks: { name: string }[] }[];
-    };
-    const christmasAlbum = created.albums.find((album) => album.title === "Christmas 2026");
-    assert.ok(christmasAlbum);
-    assert.equal(christmasAlbum.slug, "temp-christmas-2026");
-    assert.equal(christmasAlbum.hidden, true);
-    assert.equal(christmasAlbum.tracks.length, 0);
-    assert.equal((await fetch(`${api}/api/albums/temp-christmas-2026`)).status, 404);
-
-    fs.renameSync(path.join(folder, "Private.mp3"), path.join(christmas, "Private.mp3"));
-    const moved = await syncTempMusicFolder(config);
-    assert.equal(moved.ok, true);
-    const afterMove = (await (await fetch(`${api}/api/sync/temp-music`, { headers: { Authorization: `Bearer ${TOKEN}` } })).json()) as {
+    fs.writeFileSync(path.join(christmas, "Extra.mp3"), mp3(6));
+    const ignoredFolder = await syncTempMusicFolder(config);
+    assert.equal(ignoredFolder.ok, true);
+    const afterFolder = (await (await fetch(`${api}/api/sync/temp-music`, { headers: { Authorization: `Bearer ${TOKEN}` } })).json()) as {
       tracks: { name: string }[];
-      albums: { title: string; tracks: { title: string; lyrics: string; name: string; file: string }[] }[];
-    };
-    assert.equal(afterMove.tracks.some((track) => track.name === "Private.mp3"), false);
-    const christmasSongs = afterMove.albums.find((album) => album.title === "Christmas 2026")?.tracks || [];
-    assert.equal(christmasSongs.length, 1);
-    assert.equal(christmasSongs[0].name, "Christmas 2026/Private.mp3");
-    assert.equal(christmasSongs[0].title, "Private");
-    const movedAudio = await fetch(`${api}/media/songs/${encodeURIComponent(christmasSongs[0].file)}`);
-    assert.equal(movedAudio.status, 404);
-
-    const christmasAlbumId = (await store.getAlbumBySlug("temp-christmas-2026"))?.id;
-    assert.ok(christmasAlbumId);
-    await store.createTrack({
-      albumId: christmasAlbumId,
-      title: "Added In Admin",
-      file: "added-in-admin.mp3",
-      slug: "added-in-admin",
-    });
-    const kept = await syncTempMusicFolder(config);
-    assert.equal(kept.ok, true);
-    if (!kept.ok) return;
-    assert.equal(kept.removed, 0);
-    const withAdminSong = (await (await fetch(`${api}/api/sync/temp-music`, { headers: { Authorization: `Bearer ${TOKEN}` } })).json()) as {
-      albums: { title: string; tracks: { title: string }[] }[];
-    };
-    const keptTitles = (withAdminSong.albums.find((album) => album.title === "Christmas 2026")?.tracks || []).map((track) => track.title);
-    assert.deepEqual(keptTitles.sort(), ["Added In Admin", "Private"]);
-
-    fs.rmSync(path.join(christmas, "Private.mp3"));
-    const droppedSong = await syncTempMusicFolder(config);
-    assert.equal(droppedSong.ok, true);
-    if (!droppedSong.ok) return;
-    assert.equal(droppedSong.removed, 1);
-    const afterDrop = (await (await fetch(`${api}/api/sync/temp-music`, { headers: { Authorization: `Bearer ${TOKEN}` } })).json()) as {
-      albums: { title: string; tracks: { title: string }[] }[];
-    };
-    assert.deepEqual(
-      afterDrop.albums.find((album) => album.title === "Christmas 2026")?.tracks.map((track) => track.title),
-      ["Added In Admin"],
-    );
-
-    fs.rmSync(christmas, { recursive: true });
-    const dropped = await syncTempMusicFolder(config);
-    assert.equal(dropped.ok, true);
-    const gone = (await (await fetch(`${api}/api/sync/temp-music`, { headers: { Authorization: `Bearer ${TOKEN}` } })).json()) as {
       albums: { title: string }[];
     };
-    assert.equal(gone.albums.some((album) => album.title === "Christmas 2026"), false);
+    assert.equal(afterFolder.tracks.some((track) => track.name === "Private.mp3"), true);
+    assert.equal(afterFolder.albums.some((album) => album.title === "Come See the Child"), false);
+    assert.equal((await store.getAlbumBySlug("come-see-the-child"))?.tracks.length, 1);
   } finally {
     await new Promise<void>((resolve, reject) => server.close((err) => (err ? reject(err) : resolve())));
     resetStoreForTests();

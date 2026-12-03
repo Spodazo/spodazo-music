@@ -28,12 +28,12 @@ test("Temp Music sync plan uploads, replaces, and names removals", () => {
   assert.deepEqual(again.remove, ["Gone.mp3"]);
 });
 
-test("a subfolder path becomes its own album song", () => {
+test("a file inside a Temp Music subfolder is not a Temp album song", () => {
   const nested = validateSyncFiles([{ name: "Christmas 2026/Carol.mp3", size: 1200, sha256: HASH }]);
   assert.ok(Array.isArray(nested));
   if (!Array.isArray(nested)) return;
-  assert.equal(nested[0].name, "Christmas 2026/Carol.mp3");
-  assert.equal(syncAlbumSlug("Christmas 2026"), "temp-christmas-2026");
+  assert.equal(nested[0].name.includes("/"), true);
+  assert.equal(syncAlbumSlug(""), "temp-music");
 });
 
 test("Temp Music sync refuses paths and half-written files", () => {

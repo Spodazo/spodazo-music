@@ -59,7 +59,7 @@ I will remember.`);
 });
 
 test("speaker labels, scripture headings, and other section labels are removed", () => {
-  const cleaned = lyricsWithoutVerseChorusRefrain(`[Spoken Word — Brody Vale]
+  const cleaned = lyricsWithoutVerseChorusRefrain(`[Spoken Word — Brody KInloch]
 The heavens declare the glory of God.
 
 Genesis 1
@@ -76,7 +76,7 @@ Happy birthday — your song's just begun
 —
 The steadfast love of the Lord never ceases`);
   assert.equal(cleaned.includes("Spoken Word"), false);
-  assert.equal(cleaned.includes("Brody Vale"), false);
+  assert.equal(cleaned.includes("Brody KInloch"), false);
   assert.equal(cleaned.includes("Genesis"), false);
   assert.equal(cleaned.includes("John 1"), false);
   assert.equal(cleaned.includes("Pre-Chorus"), false);

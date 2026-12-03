@@ -74,7 +74,7 @@ function album(partial: Partial<PublicAlbum> = {}): PublicAlbum {
     title: "Echoes of Storms",
     tagline: "",
     credits: "",
-    artists: "Brody Vale",
+    artists: "Brody KInloch",
     copyright: "",
     heroPortrait: "Echoes Background.webp",
     thumb: "Echoes of Storms.webp",

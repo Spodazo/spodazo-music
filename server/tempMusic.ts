@@ -455,12 +455,12 @@ export function registerTempMusicRoutes(app: Express): void {
     const plan = await withTempMusicLock(async () => {
       const state = readState();
       const store = await getStore();
-      for (const folder of ["", ...desired.folders]) {
-        const album = await ensureSyncAlbum(folder);
-        state.albums[folder] = album.id;
-      }
+      const album = await ensureSyncAlbum("");
+      state.albums[""] = album.id;
       writeState(state);
-      const next = planTempMusicSync(state.files, desired.files);
+      const rootFiles = desired.files.filter((file) => !syncPathFolder(file.name));
+      const rootState = Object.fromEntries(Object.entries(state.files).filter(([name]) => !syncPathFolder(name)));
+      const next = planTempMusicSync(rootState, rootFiles);
       for (const name of [...next.unchanged]) {
         const entry = state.files[name];
         const track = entry ? await store.getTrackById(entry.trackId) : null;
@@ -504,6 +504,11 @@ export function registerTempMusicRoutes(app: Express): void {
       return;
     }
     const incoming = claimed[0];
+    if (syncPathFolder(incoming.name)) {
+      removeSongFile(file.filename);
+      res.status(400).json({ error: "Only songs directly in the Temp Music folder sync" });
+      return;
+    }
     if (hashed.sha256 !== incoming.sha256 || hashed.size !== incoming.size) {
       removeSongFile(file.filename);
       res.status(400).json({ error: `Could not read a finished copy of ${incoming.name}` });
@@ -590,12 +595,9 @@ export function registerTempMusicRoutes(app: Express): void {
     const result = await withTempMusicLock(async () => {
       const store = await getStore();
       const state = readState();
-      const folderNames = new Set(["", ...desired.folders]);
-      for (const folder of folderNames) {
-        const album = await ensureSyncAlbum(folder);
-        state.albums[folder] = album.id;
-      }
-      for (const file of desired.files) {
+      const album = await ensureSyncAlbum("");
+      state.albums[""] = album.id;
+      for (const file of desired.files.filter((item) => !syncPathFolder(item.name))) {
         const entry = state.files[file.name];
         const track = entry ? await store.getTrackById(entry.trackId) : null;
         const albumId = state.albums[syncPathFolder(file.name)];
@@ -604,18 +606,22 @@ export function registerTempMusicRoutes(app: Express): void {
           return { error: "Upload the new songs before removing anything", status: 409 as const };
         }
       }
-      const keep = new Set(desired.files.map((file) => file.name));
+      const keep = new Set(desired.files.filter((file) => !syncPathFolder(file.name)).map((file) => file.name));
       const removed: string[] = [];
       for (const name of Object.keys(state.files)) {
+        if (syncPathFolder(name)) {
+          delete state.files[name];
+          continue;
+        }
         if (keep.has(name)) continue;
         const entry = state.files[name];
         const track = await store.getTrackById(entry.trackId);
         delete state.files[name];
-        if (track) {
+        if (track && track.albumId === album.id) {
           await store.deleteTrack(track.id);
           if (track.file) removeSongFile(track.file);
+          removed.push(name);
         }
-        removed.push(name);
       }
       for (const [folder, albumId] of Object.entries(state.albums)) {
         const live = await store.getAlbumById(albumId);
@@ -634,11 +640,7 @@ export function registerTempMusicRoutes(app: Express): void {
           if (track.file) removeSongFile(track.file);
           removed.push(track.title);
         }
-        if (folder && !folderNames.has(folder)) {
-          if (live) await store.deleteAlbum(live.id);
-          delete state.albums[folder];
-          removed.push(folder);
-        }
+        if (folder && folder !== "") delete state.albums[folder];
       }
       writeState(state);
       if (removed.length) bumpContentRevision();

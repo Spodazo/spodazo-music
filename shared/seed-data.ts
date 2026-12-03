@@ -126,7 +126,7 @@ export const ECHOES_ALBUM: Album = {
   title: "Echoes of Storms",
   tagline: "Crisis of faith answered through the Word of God",
   credits: "Music, lyrics and graphics by Spodazo.",
-  artists: "Brody Vale with Eden Blue",
+  artists: "Brody KInloch with Eden Blue",
   copyright: SITE_COPYRIGHT,
   heroPortrait: "Echoes of Storms Web Portrait.webp",
   thumb: "Echoes of Storms.webp",

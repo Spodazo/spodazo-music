@@ -90,13 +90,13 @@ test("normalizePaletteId keeps known palettes and falls back to ink", () => {
 });
 
 test("creditLine keeps artists and credits as separate parts", () => {
-  assert.equal(creditLine("Brody Vale with Eden Blue", "Music, lyrics and graphics by Spodazo."), "Brody Vale with Eden Blue | Music, lyrics and graphics by Spodazo.");
+  assert.equal(creditLine("Brody KInloch with Eden Blue", "Music, lyrics and graphics by Spodazo."), "Brody KInloch with Eden Blue | Music, lyrics and graphics by Spodazo.");
   assert.equal(
-    creditLine("Brody Vale with Eden Blue", "Music, lyrics and graphics by Spodazo. | Vocals by Brody Vale & Eden Blue"),
-    "Brody Vale with Eden Blue | Music, lyrics and graphics by Spodazo.",
+    creditLine("Brody KInloch with Eden Blue", "Music, lyrics and graphics by Spodazo. | Vocals by Brody KInloch & Eden Blue"),
+    "Brody KInloch with Eden Blue | Music, lyrics and graphics by Spodazo.",
   );
   assert.equal(creditLine("", "Music, lyrics and graphics by Spodazo."), "Music, lyrics and graphics by Spodazo.");
-  assert.equal(creditLine("Brody Vale with Eden Blue", ""), "Brody Vale with Eden Blue");
+  assert.equal(creditLine("Brody KInloch with Eden Blue", ""), "Brody KInloch with Eden Blue");
 });
 
 test("copyrightLines splits the reserved notice onto two lines", () => {
