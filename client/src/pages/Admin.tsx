@@ -20,6 +20,7 @@ import {
   moveTracks,
   reorderAlbums,
   reorderTracks,
+  setAlbumHidden,
   setTrackArchived,
   trackFileUrl,
   updateAlbum,
@@ -636,6 +637,20 @@ export default function AdminPage() {
         }}
         onCreate={() => setCreateAlbumOpen(true)}
         onReordered={setAlbums}
+        onVisibility={async (album) => {
+          try {
+            const saved = await setAlbumHidden(album.id, !album.hidden);
+            setAlbums((list) => list.map((item) => (item.id === album.id ? { ...item, hidden: saved.hidden } : item)));
+            setSelected((current) => (current && current.id === album.id ? { ...current, hidden: saved.hidden } : current));
+            showNotice(
+              saved.hidden
+                ? `${saved.title} is hidden from the public site.`
+                : `${saved.title} is visible on the public site.`,
+            );
+          } catch (err) {
+            showNotice(err instanceof Error ? err.message : "Could not change the album.");
+          }
+        }}
       />
 
       {selected ? (
@@ -1362,6 +1377,7 @@ function AlbumCoverRow({
   onEdit,
   onCreate,
   onReordered,
+  onVisibility,
 }: {
   albums: AlbumListItem[];
   selectedId: string | null;
@@ -1369,10 +1385,12 @@ function AlbumCoverRow({
   onEdit: (slug: string) => Promise<void>;
   onCreate: () => void;
   onReordered: (albums: AlbumListItem[]) => void;
+  onVisibility: (album: AlbumListItem) => Promise<void>;
 }) {
   const [rows, setRows] = useState(albums);
   const [draggingId, setDraggingId] = useState<string | null>(null);
   const [overId, setOverId] = useState<string | null>(null);
+  const [visibilityId, setVisibilityId] = useState<string | null>(null);
   const drag = useRef<{ id: string; x: number; y: number; moved: boolean } | null>(null);
 
   useEffect(() => {
@@ -1466,6 +1484,20 @@ function AlbumCoverRow({
                 >
                   ⋮⋮
                 </button>
+                {isSyncAlbumSlug(album.slug) || isLinkOnlyAlbum(album) ? null : (
+                  <button
+                    type="button"
+                    className="album-cover-edit"
+                    disabled={visibilityId === album.id}
+                    title={album.hidden ? "Show this album on the public site" : "Hide this album from the public site"}
+                    onClick={() => {
+                      setVisibilityId(album.id);
+                      void onVisibility(album).finally(() => setVisibilityId((current) => (current === album.id ? null : current)));
+                    }}
+                  >
+                    {album.hidden ? "Unhide" : "Hide"}
+                  </button>
+                )}
                 <button type="button" className="album-cover-edit" onClick={() => void onEdit(album.slug)}>
                   Edit
                 </button>
@@ -1719,7 +1751,10 @@ function TrackAdmin({
           {track.imageUrl ? <img src={track.imageUrl} alt="" /> : <div className="track-admin-placeholder">No cover</div>}
           <div className="track-admin-info">
             <strong>{track.title}</strong>
-            <div>{track.scripture || (track.lyrics ? "" : "Add subtitle, lyrics, and cover later")}</div>
+            <div>
+              {track.scripture ||
+                (track.instrumental ? "Instrumental" : track.lyrics ? "" : "Add subtitle, lyrics, and cover later")}
+            </div>
             {track.vocals ? <div>Artists: {track.vocals}</div> : null}
           </div>
           <div className="track-admin-actions">

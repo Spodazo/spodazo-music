@@ -1912,7 +1912,7 @@ button.t-play-icon {
   padding: 0 10px;
   touch-action: none;
 }
-.album-cover-actions .album-cover-edit { flex: 1; }
+.album-cover-actions .album-cover-edit { flex: 1 1 auto; }
 .admin .album-cover-tile {
   position: relative;
   width: 196px;

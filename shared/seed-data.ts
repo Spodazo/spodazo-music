@@ -34,7 +34,7 @@ export const SITE_COPYRIGHT =
   "Produced by Spodazo LLC, trading as Spodazo Music Ltd © 2026. All Rights Reserved. This material may not be copied — in whole or in part — or distributed without previous permission from the Producers.";
 
 export const DEFAULT_PLAYER_SETUP: PlayerSetup = {
-  appName: "SPODAZO MUSIC",
+  appName: "Spodazo Music",
   theme: "Crisis of faith answered through the Word of God",
   credits: "Music, lyrics and graphics by Spodazo.",
   copyright: SITE_COPYRIGHT,

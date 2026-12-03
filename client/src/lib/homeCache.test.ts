@@ -65,7 +65,7 @@ function album(partial: Partial<AlbumListItem>): AlbumListItem {
 
 function setup(partial: Partial<PlayerSetup> = {}): PlayerSetup {
   return {
-    appName: "SPODAZO MUSIC",
+    appName: "Spodazo Music",
     theme: "Theme",
     credits: "",
     copyright: "",
