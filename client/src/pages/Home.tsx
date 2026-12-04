@@ -75,16 +75,11 @@ function CardImage({
 }
 
 function AlbumCard({ album, priority }: { album: AlbumListItem; priority: boolean }) {
-  const hasOwnBackground = Boolean(album.heroPortrait && album.heroPortrait !== album.thumb);
-  const backgroundUrl = hasOwnBackground ? album.heroUrl : "";
-  const coverUrl = album.thumbUrl || (!backgroundUrl ? album.heroUrl : "");
+  const coverUrl = album.thumbUrl || album.heroUrl;
 
   return (
     <Link href={`/${album.slug}`} className="album-card" onPointerDown={() => prefetchAlbum(album.slug)}>
-      <div className={`album-card-art${backgroundUrl ? " has-bg" : ""}`}>
-        {backgroundUrl ? (
-          <CardImage className="album-card-bg" src={backgroundUrl} alt="" priority={priority} />
-        ) : null}
+      <div className="album-card-art">
         {coverUrl ? (
           <CardImage className="album-card-cover" src={coverUrl} alt={album.title} priority={priority} />
         ) : (
