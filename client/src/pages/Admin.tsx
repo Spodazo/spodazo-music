@@ -1224,7 +1224,9 @@ function AlbumSetupForm({
     >
       <CoverField label="Album Background" name="hero" currentUrl={album.heroUrl} />
       <CoverField label="Album Cover" name="thumb" currentUrl={album.thumbUrl} />
-      <CoverField label="Artist Photo" name="artist" currentUrl={album.artistThumb ? album.artistUrl : undefined} />
+      <CoverField label="Main Artist" name="artist" currentUrl={album.artistThumb ? album.artistUrl : undefined} />
+      <CoverField label="Guest Artist 1" name="guest1" currentUrl={album.guestArtist1 ? album.guestArtist1Url : undefined} />
+      <CoverField label="Guest Artist 2" name="guest2" currentUrl={album.guestArtist2 ? album.guestArtist2Url : undefined} />
       <ColorField
         label="Album Color"
         name="color"
@@ -1311,16 +1313,26 @@ function AlbumForm({
       <CoverField label="Album Background" name="hero" currentUrl={album?.heroUrl} />
       {album ? (
         <CoverField
-          label="Artist Photo"
+          label="Main Artist"
           name="artist"
           currentUrl={album.artistThumb ? album.artistUrl : undefined}
         />
       ) : (
-        <CoverField label="Album Cover" name="thumb" currentUrl={album?.thumbUrl} />
+        <CoverField label="Album Cover" name="thumb" />
       )}
       {album ? null : (
-        <CoverField label="Artist Photo" name="artist" />
+        <CoverField label="Main Artist" name="artist" />
       )}
+      <CoverField
+        label="Guest Artist 1"
+        name="guest1"
+        currentUrl={album?.guestArtist1 ? album.guestArtist1Url : undefined}
+      />
+      <CoverField
+        label="Guest Artist 2"
+        name="guest2"
+        currentUrl={album?.guestArtist2 ? album.guestArtist2Url : undefined}
+      />
       <label>
         <input
           name="hidden"

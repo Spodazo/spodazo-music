@@ -53,6 +53,8 @@ function album(partial: Partial<AlbumListItem>): AlbumListItem {
     heroPortrait: "Echoes Background.webp",
     thumb: "Echoes of Storms.webp",
     artistThumb: "",
+    guestArtist1: "",
+    guestArtist2: "",
     color: "navy",
     sortOrder: 1,
     hidden: false,

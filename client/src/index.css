@@ -513,6 +513,54 @@ button.portrait-cover.enlarged {
   flex: none;
   padding: 28px 76px 0 32px;
 }
+.album-art-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 8px;
+}
+.art-chip {
+  position: relative;
+  width: 72px;
+  height: 72px;
+  flex-shrink: 0;
+  padding: 0;
+  border: none;
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--portrait);
+  cursor: zoom-in;
+  box-shadow: 0 0 0 1px var(--gold), var(--cover-shadow);
+}
+.art-chip img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.art-chip.on {
+  box-shadow: 0 0 0 2px var(--amber), var(--cover-shadow);
+}
+.zoom-glass {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(8, 12, 18, 0.42);
+  color: #fff;
+  opacity: 0;
+  transition: opacity 0.15s;
+  pointer-events: none;
+}
+.art-chip:hover .zoom-glass,
+.art-chip:focus-visible .zoom-glass {
+  opacity: 1;
+}
+.zoom-glass svg {
+  width: 26px;
+  height: 26px;
+}
 .album-title-box {
   display: flex;
   align-items: center;
@@ -576,7 +624,8 @@ button.portrait-cover.enlarged {
   flex: none;
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
   padding: 14px 46px 14px 32px;
   border-bottom: 1px solid var(--border);
 }
@@ -585,6 +634,7 @@ button.portrait-cover.enlarged {
   flex-direction: column;
   align-items: flex-start;
   gap: 4px;
+  flex: none;
   min-width: 0;
 }
 .song-count {
@@ -606,6 +656,20 @@ button.portrait-cover.enlarged {
   align-items: center;
   gap: 8px;
 }
+.track-panel:not(.playlist-panel) .hero-play {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.track-panel:not(.playlist-panel) .hero-play > .btn-play-all,
+.track-panel:not(.playlist-panel) .hero-play > .share-album,
+.track-panel:not(.playlist-panel) .hero-play > .btn-repeat-all {
+  flex: 1 1 0;
+  justify-content: center;
+}
+.track-panel:not(.playlist-panel) .share-album .btn-share-album,
+.track-panel:not(.playlist-panel) .hero-play > .btn-repeat-all {
+  width: 100%;
+}
 .btn-play-all {
   background: var(--amber);
   color: var(--on-accent);
@@ -625,6 +689,7 @@ button.portrait-cover.enlarged {
 .btn-play-all:hover { background: var(--amber2); transform: scale(1.03); }
 .btn-play-all svg { width: 18px; height: 18px; fill: currentColor; }
 .share-album { position: relative; display: inline-flex; }
+.track-panel:not(.playlist-panel) .share-album { display: flex; }
 .btn-share-album {
   background: transparent;
   color: var(--text2);
@@ -735,7 +800,7 @@ button.portrait-cover.enlarged {
 }
 .t-lead {
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   gap: 14px;
   flex-shrink: 0;
   align-self: center;
@@ -830,6 +895,19 @@ button.m-cover.enlarged {
 .track-row.active .t-thumb,
 .track-row.playing .t-thumb { opacity: 1; }
 .t-info { flex: 1; min-width: 0; }
+.t-title-line {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.t-copy-block { flex: 0 1 auto; min-width: 0; max-width: calc(100% - 56px); }
+button.t-thumb.art-chip {
+  width: 44px;
+  height: 44px;
+  border-radius: 6px;
+}
+.t-title-line .zoom-glass svg { width: 18px; height: 18px; }
 .t-title {
   font-family: "Playfair Display", serif;
   font-size: 0.88rem;
@@ -1805,6 +1883,7 @@ button.t-play-icon {
 }
 .danger { background: #8b2e2e; color: #fff; }
 .error { color: #f0b4b4; }
+.album-hero .phone-restart-note { flex: 1 0 100%; }
 .phone-restart-note {
   margin: 0.75rem 0 0;
   text-align: center;
@@ -2415,6 +2494,7 @@ button.t-play-icon {
   .album-head .albums-back { display: none; }
   .album-head { padding: 14px 72px 0 12px; }
   .album-title-box { gap: 10px; padding: 8px 10px; }
+  .album-art-row .art-chip { width: 64px; height: 64px; }
   .album-cover-thumb { width: 76px; height: 76px; }
   .album-head .alb-name2 { font-size: 1.1rem; }
   .album-head .alb-tag { font-size: 0.65rem; }
@@ -2437,7 +2517,8 @@ button.t-play-icon {
   .t-actions .t-again svg,
   .t-actions .t-add svg { width: 18px; height: 18px; }
   .t-dur { font-size: 0.65rem; }
-  .t-thumb { width: 36px; height: 36px; }
+  .t-thumb,
+  button.t-thumb.art-chip { width: 36px; height: 36px; }
   .t-eq { height: 36px; }
   .t-title { font-size: 0.78rem; white-space: normal; }
   .t-subtitle { font-size: 0.58rem; }

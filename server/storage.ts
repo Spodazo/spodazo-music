@@ -21,6 +21,8 @@ export type AlbumInput = {
   heroPortrait?: string;
   thumb?: string;
   artistThumb?: string;
+  guestArtist1?: string;
+  guestArtist2?: string;
   color?: string;
   sortOrder?: number;
   hidden?: boolean;
@@ -95,6 +97,8 @@ function hydrateAlbum(album: Album, albumTracks: Track[], setup: PlayerSetup): P
     heroUrl: imageUrl(album.heroPortrait),
     thumbUrl: imageUrl(album.thumb || album.heroPortrait),
     artistUrl: imageUrl(album.artistThumb || album.thumb || album.heroPortrait),
+    guestArtist1Url: imageUrl(album.guestArtist1 || ""),
+    guestArtist2Url: imageUrl(album.guestArtist2 || ""),
     tracks: mapped.filter((track) => !track.archived).sort((a, b) => a.n - b.n),
     archivedTracks: mapped.filter((track) => track.archived).sort((a, b) => a.title.localeCompare(b.title)),
   };
@@ -232,7 +236,12 @@ export class JsonMusicStore implements MusicStore {
   private read(): CatalogFile {
     const raw = JSON.parse(fs.readFileSync(catalogPath(), "utf8")) as CatalogFile;
     return {
-      albums: (raw.albums || []).map((album) => ({ ...album, hidden: Boolean(album.hidden) })),
+      albums: (raw.albums || []).map((album) => ({
+        ...album,
+        hidden: Boolean(album.hidden),
+        guestArtist1: album.guestArtist1 || "",
+        guestArtist2: album.guestArtist2 || "",
+      })),
       tracks: (raw.tracks || []).map((track) => ({
         ...track,
         archived: Boolean(track.archived),
@@ -343,6 +352,8 @@ export class JsonMusicStore implements MusicStore {
       heroPortrait: input.heroPortrait || "",
       thumb: input.thumb || "",
       artistThumb: input.artistThumb || "",
+      guestArtist1: input.guestArtist1 || "",
+      guestArtist2: input.guestArtist2 || "",
       color: normalizePaletteId(input.color || copied.color),
       sortOrder: input.sortOrder ?? catalog.albums.length + 1,
       hidden: Boolean(input.hidden),
@@ -477,6 +488,8 @@ function rowAlbum(row: typeof albums.$inferSelect): Album {
     heroPortrait: row.heroPortrait,
     thumb: row.thumb,
     artistThumb: row.artistThumb,
+    guestArtist1: row.guestArtist1 || "",
+    guestArtist2: row.guestArtist2 || "",
     color: normalizePaletteId(row.color),
     sortOrder: row.sortOrder,
     hidden: Boolean(row.hidden),
@@ -527,6 +540,8 @@ export class PostgresMusicStore implements MusicStore {
         hero_portrait TEXT NOT NULL DEFAULT '',
         thumb TEXT NOT NULL DEFAULT '',
         artist_thumb TEXT NOT NULL DEFAULT '',
+        guest_artist_1 TEXT NOT NULL DEFAULT '',
+        guest_artist_2 TEXT NOT NULL DEFAULT '',
         color TEXT NOT NULL DEFAULT 'ink',
         sort_order INTEGER NOT NULL DEFAULT 0,
         hidden BOOLEAN NOT NULL DEFAULT false,
@@ -555,6 +570,8 @@ export class PostgresMusicStore implements MusicStore {
       )
     `);
     await this.db.execute(sql`ALTER TABLE albums ADD COLUMN IF NOT EXISTS artist_thumb TEXT NOT NULL DEFAULT ''`);
+    await this.db.execute(sql`ALTER TABLE albums ADD COLUMN IF NOT EXISTS guest_artist_1 TEXT NOT NULL DEFAULT ''`);
+    await this.db.execute(sql`ALTER TABLE albums ADD COLUMN IF NOT EXISTS guest_artist_2 TEXT NOT NULL DEFAULT ''`);
     await this.db.execute(sql`ALTER TABLE albums ADD COLUMN IF NOT EXISTS hidden BOOLEAN NOT NULL DEFAULT false`);
     await this.db.execute(sql`ALTER TABLE tracks ADD COLUMN IF NOT EXISTS archived BOOLEAN NOT NULL DEFAULT false`);
     await this.db.execute(sql`ALTER TABLE tracks ADD COLUMN IF NOT EXISTS introduction TEXT NOT NULL DEFAULT ''`);
@@ -723,6 +740,8 @@ export class PostgresMusicStore implements MusicStore {
         heroPortrait: input.heroPortrait || "",
         thumb: input.thumb || "",
         artistThumb: input.artistThumb || "",
+        guestArtist1: input.guestArtist1 || "",
+        guestArtist2: input.guestArtist2 || "",
         color: normalizePaletteId(input.color || copied.color),
         sortOrder: input.sortOrder ?? 0,
         hidden: Boolean(input.hidden),
@@ -742,6 +761,8 @@ export class PostgresMusicStore implements MusicStore {
     if (input.heroPortrait !== undefined) patch.heroPortrait = input.heroPortrait;
     if (input.thumb !== undefined) patch.thumb = input.thumb;
     if (input.artistThumb !== undefined) patch.artistThumb = input.artistThumb;
+    if (input.guestArtist1 !== undefined) patch.guestArtist1 = input.guestArtist1;
+    if (input.guestArtist2 !== undefined) patch.guestArtist2 = input.guestArtist2;
     if (input.color !== undefined) patch.color = normalizePaletteId(input.color);
     if (input.sortOrder !== undefined) patch.sortOrder = input.sortOrder;
     if (input.hidden !== undefined) patch.hidden = input.hidden;
@@ -943,9 +964,13 @@ export async function remapImageFilenames(renames: Map<string, string>): Promise
     const nextHero = renames.get(album.heroPortrait);
     const nextThumb = renames.get(album.thumb);
     const nextArtist = renames.get(album.artistThumb);
+    const nextGuest1 = renames.get(album.guestArtist1);
+    const nextGuest2 = renames.get(album.guestArtist2);
     if (nextHero) patch.heroPortrait = nextHero;
     if (nextThumb) patch.thumb = nextThumb;
     if (nextArtist) patch.artistThumb = nextArtist;
+    if (nextGuest1) patch.guestArtist1 = nextGuest1;
+    if (nextGuest2) patch.guestArtist2 = nextGuest2;
     if (Object.keys(patch).length) {
       await store.updateAlbum(album.id, patch);
       changed += 1;

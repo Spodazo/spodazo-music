@@ -9,6 +9,8 @@ export type Album = {
   heroPortrait: string;
   thumb: string;
   artistThumb: string;
+  guestArtist1: string;
+  guestArtist2: string;
   color: string;
   sortOrder: number;
   hidden: boolean;
@@ -45,6 +47,8 @@ export type PublicAlbum = Album & {
   heroUrl: string;
   thumbUrl: string;
   artistUrl: string;
+  guestArtist1Url: string;
+  guestArtist2Url: string;
   tracks: PublicTrack[];
   archivedTracks: PublicTrack[];
 };

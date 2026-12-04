@@ -11,6 +11,8 @@ export const albums = pgTable("albums", {
   heroPortrait: text("hero_portrait").notNull().default(""),
   thumb: text("thumb").notNull().default(""),
   artistThumb: text("artist_thumb").notNull().default(""),
+  guestArtist1: text("guest_artist_1").notNull().default(""),
+  guestArtist2: text("guest_artist_2").notNull().default(""),
   color: text("color").notNull().default("ink"),
   sortOrder: integer("sort_order").notNull().default(0),
   hidden: boolean("hidden").notNull().default(false),

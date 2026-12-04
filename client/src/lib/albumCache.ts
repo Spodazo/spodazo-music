@@ -23,6 +23,8 @@ export function albumThumbUrls(album: PublicAlbum): string[] {
     album.heroUrl,
     album.thumbUrl,
     album.artistUrl,
+    album.guestArtist1Url,
+    album.guestArtist2Url,
     album.tracks[0]?.imageUrl,
     ...album.tracks.map((track) => withImageWidth(track.imageUrl, LIST_THUMB_WIDTH)),
   ].filter(Boolean);
@@ -86,6 +88,10 @@ function keepStableImageUrls(prev: PublicAlbum | null, next: PublicAlbum): Publi
     heroUrl: prev.heroPortrait === next.heroPortrait && prev.heroUrl ? prev.heroUrl : next.heroUrl,
     thumbUrl: prev.thumb === next.thumb && prev.thumbUrl ? prev.thumbUrl : next.thumbUrl,
     artistUrl: prev.artistThumb === next.artistThumb && prev.artistUrl ? prev.artistUrl : next.artistUrl,
+    guestArtist1Url:
+      prev.guestArtist1 === next.guestArtist1 && prev.guestArtist1Url ? prev.guestArtist1Url : next.guestArtist1Url,
+    guestArtist2Url:
+      prev.guestArtist2 === next.guestArtist2 && prev.guestArtist2Url ? prev.guestArtist2Url : next.guestArtist2Url,
     tracks: next.tracks.map((track) => {
       const cached = prevTracks.get(track.id);
       if (cached && cached.img === track.img && cached.imageUrl) {

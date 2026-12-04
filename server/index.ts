@@ -182,7 +182,7 @@ async function start() {
         for (const item of list) {
           const album = await store.getAlbumById(item.id);
           if (!album) continue;
-          extras.push(album.artistThumb, ...album.tracks.map((track) => track.img));
+          extras.push(album.artistThumb, album.guestArtist1, album.guestArtist2, ...album.tracks.map((track) => track.img));
         }
         await warmHomeCardImages(list, extras);
       } catch (err) {

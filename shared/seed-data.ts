@@ -131,6 +131,8 @@ export const ECHOES_ALBUM: Album = {
   heroPortrait: "Echoes of Storms Web Portrait.webp",
   thumb: "Echoes of Storms.webp",
   artistThumb: "Brody and Eden.webp",
+  guestArtist1: "",
+  guestArtist2: "",
   color: DEFAULT_PALETTE_ID,
   sortOrder: 1,
   hidden: false,
