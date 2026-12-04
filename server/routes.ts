@@ -9,7 +9,7 @@ import type { PlayerSetup } from "../shared/types";
 import { loginAdmin, logoutAdmin, requireAdmin } from "./auth";
 import { curatorPasswordMatches, curatorRecoveryError, hashPassword, MIN_PASSWORD_LENGTH } from "./password";
 import { currentIconStamp } from "./htmlIcons";
-import { assetVersion, bumpContentRevision, contentRevision, convertUploadedImage, ensureMobileBoost, FAVICON_PUBLIC_FILES, faviconPublicPath, localSongPath, parseImageWidth, prepareFaviconSet, preparedImagePath, readyMobileBoost, removeSongFile, sendSongFile, shareImageJpeg, shouldConvertImageUpload, shouldStripAudioUpload, stripUploadedSong, trackDownloadName, warmHomeCardImages } from "./media";
+import { assetVersion, bumpContentRevision, contentRevision, convertUploadedImage, ensureMobileBoost, FAVICON_PUBLIC_FILES, faviconPublicPath, localSongPath, parseImageWidth, prepareFaviconSet, preparedImagePath, readyMobileBoost, removeSongFile, sendSongFile, shareImageJpeg, shareImagePng, shouldConvertImageUpload, shouldStripAudioUpload, stripUploadedSong, trackDownloadName, warmHomeCardImages } from "./media";
 import { imagesDir, songsDir, uniqueFileName } from "./paths";
 import { getStore } from "./storage";
 import { recordVisit, visitSummary } from "./visitors";
@@ -788,21 +788,57 @@ export function registerRoutes(app: Express): void {
     res.json(await store.listAlbums());
   });
 
-  app.get("/media/share/:file", async (req, res) => {
-    const file = path.basename(decodeURIComponent(req.params.file));
+  async function sendShareCover(res: Response, sourceFile: string, kind: "jpg" | "png") {
+    const image = kind === "png" ? await shareImagePng(sourceFile) : await shareImageJpeg(sourceFile);
+    if (!image) {
+      res.status(404).end();
+      return;
+    }
+    res.set({
+      "Content-Type": kind === "png" ? "image/png" : "image/jpeg",
+      "Cache-Control": "public, max-age=86400",
+    });
+    res.send(image);
+  }
+
+  async function shareCoverFile(albumSlug: string, trackSlug = ""): Promise<string> {
+    const album = await (await getStore()).getAlbumBySlug(albumSlug);
+    if (!album) return "";
+    if (!trackSlug) return album.thumb || album.heroPortrait || "";
+    const track = album.tracks.find((item) => item.slug === trackSlug || item.key === trackSlug);
+    return track?.img || album.thumb || "";
+  }
+
+  function coverKind(name: string): { slug: string; kind: "jpg" | "png" } | null {
+    const match = decodeURIComponent(name).match(/^(.*)\.(jpg|png)$/i);
+    if (!match?.[1]) return null;
+    return { slug: match[1], kind: match[2].toLowerCase() === "png" ? "png" : "jpg" };
+  }
+
+  app.get("/media/share/album/:name", async (req, res) => {
+    const cover = coverKind(req.params.name);
+    if (!cover) {
+      res.status(404).end();
+      return;
+    }
     try {
-      const jpeg = await shareImageJpeg(file);
-      if (!jpeg) {
-        res.status(404).end();
-        return;
-      }
-      res.set({
-        "Content-Type": "image/jpeg",
-        "Cache-Control": "public, max-age=86400",
-      });
-      res.send(jpeg);
+      await sendShareCover(res, await shareCoverFile(cover.slug), cover.kind);
     } catch (err) {
-      console.error("[media] share image failed", file, err);
+      console.error("[media] share image failed", cover.slug, err);
+      res.status(404).end();
+    }
+  });
+
+  app.get("/media/share/song/:album/:name", async (req, res) => {
+    const cover = coverKind(req.params.name);
+    if (!cover) {
+      res.status(404).end();
+      return;
+    }
+    try {
+      await sendShareCover(res, await shareCoverFile(req.params.album, cover.slug), cover.kind);
+    } catch (err) {
+      console.error("[media] share image failed", req.params.album, cover.slug, err);
       res.status(404).end();
     }
   });

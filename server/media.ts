@@ -24,6 +24,13 @@ export async function shareImageJpeg(filename: string): Promise<Buffer | null> {
   return sharp(full).rotate().resize(1200, 1200, { fit: "cover", position: "centre" }).jpeg({ quality: 82 }).toBuffer();
 }
 
+/** PNG the same size as a home-screen icon, so a preview that reads the icon still gets the cover. */
+export async function shareImagePng(filename: string): Promise<Buffer | null> {
+  const full = localImagePath(filename);
+  if (!full) return null;
+  return sharp(full).rotate().resize(512, 512, { fit: "cover", position: "centre" }).png().toBuffer();
+}
+
 export function localSongPath(filename: string): string | null {
   if (!filename) return null;
   return usableFile(path.join(songsDir(), filename));

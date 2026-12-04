@@ -4,7 +4,7 @@ import fs from "fs";
 import path from "path";
 import { registerRoutes } from "./routes";
 import { htmlWithSiteIcons } from "./htmlIcons";
-import { htmlWithSharePreview, loadSharePreview } from "./sharePreview";
+import { htmlWithPreviewIcon, htmlWithSharePreview, loadSharePreview } from "./sharePreview";
 import { assetVersion, contentRevision, convertStoredImages, prepareFaviconSet, resampleStoredSongs, stripStoredSongs, trimStoredArtwork, warmHomeCardImages, warmMobileSongBoosts } from "./media";
 import { ensureDataDirs, syncBundledImages } from "./paths";
 import { ensureSessionTable, sessionMiddleware } from "./session";
@@ -61,7 +61,17 @@ async function start() {
     } catch (err) {
       console.error("[share] preview failed:", err);
     }
-    return pageHtml(htmlWithSharePreview(stamped, preview));
+    const html = await pageHtml(htmlWithSharePreview(stamped, preview));
+    return htmlWithPreviewIcon(html, preview, String(req.headers["user-agent"] || ""));
+  }
+
+  function redirectRenamedAlbum(req: express.Request, res: express.Response): boolean {
+    const parts = req.path.split("/").filter(Boolean);
+    if (parts.length !== 1) return false;
+    if (decodeURIComponent(parts[0]) !== "temp-come-see-the-child") return false;
+    const query = req.originalUrl.includes("?") ? req.originalUrl.slice(req.originalUrl.indexOf("?")) : "";
+    res.redirect(301, `/come-see-the-child${query}`);
+    return true;
   }
 
   if (process.env.NODE_ENV === "production") {
@@ -103,6 +113,7 @@ async function start() {
         Pragma: "no-cache",
         Expires: "0",
       });
+      if (redirectRenamedAlbum(req, res)) return;
       const html = fs.readFileSync(path.join(publicDir, "index.html"), "utf8");
       res.send(await pageHtmlWithRevision(html, req));
     });
@@ -125,6 +136,7 @@ async function start() {
         return;
       }
       try {
+        if (redirectRenamedAlbum(req, res)) return;
         const indexPath = path.resolve(process.cwd(), "client/index.html");
         const html = await vite.transformIndexHtml(req.originalUrl, fs.readFileSync(indexPath, "utf8"));
         res.status(200).set({ "Content-Type": "text/html; charset=utf-8" }).end(await pageHtmlWithRevision(html, req));
