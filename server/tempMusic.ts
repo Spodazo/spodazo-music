@@ -3,7 +3,6 @@ import fs from "fs";
 import path from "path";
 import type { Express, Request, Response } from "express";
 import multer from "multer";
-import { isLinkOnlyAlbum } from "../shared/privateAlbums";
 import { titleFromAudioFile, uniqueSlug } from "../shared/seed-data";
 import {
   isSyncAlbumSlug,
@@ -18,7 +17,7 @@ import {
   type TempMusicFile,
 } from "../shared/tempMusic";
 import type { Album } from "../shared/types";
-import { bumpContentRevision, contentRevision, removeSongFile, shouldStripAudioUpload, stripUploadedSong } from "./media";
+import { bumpContentRevision, removeSongFile, shouldStripAudioUpload, stripUploadedSong } from "./media";
 import { dataDir, ensureDataDirs, songsDir, uniqueFileName } from "./paths";
 import { getStore, type MusicStore } from "./storage";
 
@@ -225,40 +224,13 @@ export function ensureTempMusicAlbum(): Promise<Album> {
   return withTempMusicLock(() => ensureTempMusicAlbumUnlocked());
 }
 
-let privateFileCache: { revision: string; names: Set<string> } | null = null;
-
-async function privateSongFiles(): Promise<Set<string>> {
-  const revision = `${dataDir()}\0${contentRevision()}`;
-  if (privateFileCache?.revision === revision) return privateFileCache.names;
-  const names = new Set<string>();
-  const store = await getStore();
-  const list = await store.listAlbums();
-  for (const item of list) {
-    if (isLinkOnlyAlbum(item)) continue;
-    if (!item.hidden && !isSyncAlbumSlug(item.slug)) continue;
-    const album = await store.getAlbumById(item.id);
-    if (!album) continue;
-    for (const track of [...album.tracks, ...album.archivedTracks]) {
-      if (track.file) names.add(track.file);
-    }
-  }
-  privateFileCache = { revision, names };
-  return names;
-}
-
-export function resetPrivateSongFileCache(): void {
-  privateFileCache = null;
-}
-
 /**
- * Hidden and Temp Music files stay off the public player.
- * The set is remembered until the catalog changes, so a Range request is not
- * held while every album is loaded. A late first byte is what Safari plays as
- * a jump and a scratch at the start of the song.
+ * Album links play even when the album is hidden from the home page.
+ * A hidden album stays off the list; anyone with the address can open it.
  */
 export async function songFileIsPrivate(filename: string): Promise<boolean> {
   if (!filename) return false;
-  return (await privateSongFiles()).has(filename);
+  return false;
 }
 
 function requireSync(req: Request, res: Response): boolean {

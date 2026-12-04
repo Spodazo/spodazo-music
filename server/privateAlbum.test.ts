@@ -53,11 +53,11 @@ test("a hidden album and its song stay off the public site", async () => {
     await store.updateAlbum(album.id, { hidden: true });
     const hidden = await store.getAlbumBySlug("heart-songs");
     assert.equal(hidden?.hidden, true);
-    assert.equal((await fetch(`${api}/api/albums/heart-songs`)).status, 404);
+    assert.equal((await fetch(`${api}/api/albums/heart-songs`)).status, 200);
     const list = (await (await fetch(`${api}/api/albums`)).json()) as { slug: string }[];
     assert.equal(list.some((item) => item.slug === "heart-songs"), false);
-    assert.equal((await fetch(`${api}/media/audio/${encodeURIComponent(track.file)}/play`)).status, 404);
-    assert.equal((await fetch(`${api}/media/songs/${encodeURIComponent(track.file)}`)).status, 404);
+    assert.equal((await fetch(`${api}/media/audio/${encodeURIComponent(track.file)}/play`)).status, 200);
+    assert.equal((await fetch(`${api}/media/songs/${encodeURIComponent(track.file)}`)).status, 200);
     const shared = await fetch(`${api}/api/songs/heart-songs/private-song`);
     assert.equal(shared.status, 200);
     const body = await shared.json() as { tracks?: unknown; track: { playUrl: string; title: string } };

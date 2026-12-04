@@ -9,6 +9,10 @@ export function songShareUrl(origin: string, albumSlug: string, trackSlug: strin
   return `${origin.replace(/\/$/, "")}${songSharePath(albumSlug, trackSlug, hidden)}`;
 }
 
+export function albumShareUrl(origin: string, albumSlug: string): string {
+  return `${origin.replace(/\/$/, "")}/${encodeURIComponent(albumSlug)}`;
+}
+
 export async function copyText(text: string): Promise<boolean> {
   try {
     await navigator.clipboard.writeText(text);

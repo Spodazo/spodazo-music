@@ -335,7 +335,7 @@ export function registerRoutes(app: Express): void {
   app.get("/api/albums/:slug", async (req, res) => {
     const store = await getStore();
     const album = await store.getAlbumBySlug(req.params.slug);
-    if (!album || (album.hidden && !req.session?.admin && !isLinkOnlyAlbum(album))) {
+    if (!album) {
       res.status(404).json({ error: "Album not found" });
       return;
     }

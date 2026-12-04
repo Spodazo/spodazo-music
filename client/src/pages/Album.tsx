@@ -38,7 +38,6 @@ import AddToPlaylist from "../components/AddToPlaylist";
 import IconBack from "../components/IconBack";
 import { imageIsHot, LIST_THUMB_WIDTH, revealLoadedImage, withImageWidth } from "../lib/images";
 import { applyPalette } from "../lib/palette";
-import { isAdminOnlyAlbumSlug, isLinkOnlyAlbum } from "@shared/privateAlbums";
 import { playlistSongFromTrack } from "../lib/playlists";
 
 function formatTime(seconds: number): string {
@@ -159,10 +158,8 @@ function CopyrightLines({ text }: { text: string }) {
 }
 
 function rememberedPublicAlbum(slug: string): PublicAlbum | null {
-  if (!slug || isAdminOnlyAlbumSlug(slug)) return null;
-  const cached = readCachedAlbum(slug);
-  if (!cached || (cached.hidden && !isLinkOnlyAlbum(cached))) return null;
-  return cached;
+  if (!slug) return null;
+  return readCachedAlbum(slug);
 }
 
 export default function AlbumPage() {

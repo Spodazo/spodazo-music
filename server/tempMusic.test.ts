@@ -94,9 +94,9 @@ test("Desktop folder syncs into a private Temp Music album", async () => {
 
     const publicList = (await (await fetch(`${api}/api/albums`)).json()) as { slug: string }[];
     assert.equal(publicList.some((album) => album.slug === TEMP_MUSIC_SLUG), false);
-    assert.equal((await fetch(`${api}/api/albums/${TEMP_MUSIC_SLUG}`)).status, 404);
+    assert.equal((await fetch(`${api}/api/albums/${TEMP_MUSIC_SLUG}`)).status, 200);
     const privateFile = status.tracks[0].file;
-    assert.equal((await fetch(`${api}/media/songs/${encodeURIComponent(privateFile)}`)).status, 404);
+    assert.equal((await fetch(`${api}/media/songs/${encodeURIComponent(privateFile)}`)).status, 200);
 
     const store = await getStore();
     const tempAlbum = await store.getAlbumBySlug(TEMP_MUSIC_SLUG);
@@ -229,7 +229,7 @@ test("Desktop folder syncs into a private Temp Music album", async () => {
       tracks: { file: string }[];
     };
     const hiddenAudio = await fetch(`${api}/media/songs/${encodeURIComponent(privStatus.tracks[0].file)}`);
-    assert.equal(hiddenAudio.status, 404);
+    assert.equal(hiddenAudio.status, 200);
     const adminAudio = await fetch(`${api}/media/songs/${encodeURIComponent(privStatus.tracks[0].file)}`, {
       headers: { Cookie: cookie },
     });

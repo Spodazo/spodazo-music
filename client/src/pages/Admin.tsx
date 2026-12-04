@@ -31,6 +31,7 @@ import {
 } from "../lib/api";
 import { assignSrc, outputGraphIsStale, pipelineIsDead, playSong, releaseOutput, releaseOutputForRouteChange, restoreMobileOutput, sameSong, settleRoutePlayback, shouldRebuildOutput, unlockAudio, watchPlaybackRoute } from "../lib/audioCache";
 import { writeCachedSetup } from "../lib/homeCache";
+import { albumShareUrl, copyText } from "../lib/shareLink";
 import { applyPalette } from "../lib/palette";
 import { applySiteIcons } from "../lib/siteIcons";
 import VisitorsCard from "./Visitors";
@@ -498,8 +499,6 @@ export default function AdminPage() {
       </header>
       {error ? <p className="error">{error}</p> : null}
 
-      <VisitorsCard />
-
       <section className="card curator-card">
         <div>
           <h2>Curator</h2>
@@ -703,6 +702,8 @@ export default function AdminPage() {
           />
         </>
       ) : null}
+
+      <VisitorsCard />
 
       <AdminPlayer
         audioRef={player.audioRef}
@@ -1641,6 +1642,7 @@ function TrackAdmin({
   const [draggingId, setDraggingId] = useState<string | null>(null);
   const [picked, setPicked] = useState<string[]>([]);
   const [moveOpen, setMoveOpen] = useState(false);
+  const [albumLinkCopied, setAlbumLinkCopied] = useState(false);
 
   function togglePicked(id: string) {
     setPicked((current) => (current.includes(id) ? current.filter((item) => item !== id) : [...current, id]));
@@ -1671,6 +1673,24 @@ function TrackAdmin({
       <div className="track-head">
         <h2>Tracks — {album.title}</h2>
         <div className="track-head-actions">
+          <button
+            type="button"
+            className="ghost"
+            onClick={() => {
+              const url = albumShareUrl(window.location.origin, album.slug);
+              void copyText(url).then((ok) => {
+                if (!ok) {
+                  onNotice("Could not copy the album link.");
+                  return;
+                }
+                setAlbumLinkCopied(true);
+                onNotice("Album link copied.");
+                window.setTimeout(() => setAlbumLinkCopied(false), 2000);
+              });
+            }}
+          >
+            {albumLinkCopied ? "Copied" : "Copy album link"}
+          </button>
           <button
             type="button"
             className="ghost"
