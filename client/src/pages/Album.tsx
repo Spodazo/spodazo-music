@@ -30,7 +30,7 @@ import { persistedSessionRestoreAllowed, readLastPlace, shouldApplyHashRestore, 
 import { fetchPlayerSetup } from "../lib/api";
 import { parseDurationLabel, totalListeningLabel } from "../lib/listeningTime";
 import { lyricMaxTravel, lyricPadPixels, lyricScrollAt, songLengthSeconds } from "../lib/lyricScroll";
-import { copyText, songShareUrl } from "../lib/shareLink";
+import { albumShareUrl, copyText, songShareUrl } from "../lib/shareLink";
 import { lyricLines } from "@shared/lyrics";
 import { copyrightLines, creditLine, DEFAULT_PLAYER_SETUP } from "@shared/seed-data";
 import type { PlayerSetup, PublicAlbum, PublicTrack } from "@shared/types";
@@ -184,6 +184,7 @@ export default function AlbumPage() {
   const [duration, setDuration] = useState(0);
   const [durations, setDurations] = useState<Record<string, string>>({});
   const [repeatAll, setRepeatAll] = useState(false);
+  const [albumLinkCopied, setAlbumLinkCopied] = useState(false);
   const [repeatOne, setRepeatOne] = useState(false);
   const [lyricsOpen, setLyricsOpen] = useState(false);
   const [portraitFailed, setPortraitFailed] = useState("");
@@ -1159,6 +1160,23 @@ export default function AlbumPage() {
               <IconPlay />
               Play All
             </button>
+            <span className="share-album">
+              <button
+                type="button"
+                className="btn-share-album"
+                onClick={() => {
+                  const url = albumShareUrl(window.location.origin, album.slug);
+                  void copyText(url).then((ok) => {
+                    if (!ok) return;
+                    setAlbumLinkCopied(true);
+                    window.setTimeout(() => setAlbumLinkCopied(false), 2000);
+                  });
+                }}
+              >
+                Share Album
+              </button>
+              {albumLinkCopied ? <span className="share-album-pop" role="status">Link copied</span> : null}
+            </span>
             <button
               className={`btn-repeat-all${repeatAll ? " on" : ""}`}
               onClick={toggleRepeatAll}

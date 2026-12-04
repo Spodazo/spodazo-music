@@ -624,6 +624,38 @@ button.portrait-cover.enlarged {
 }
 .btn-play-all:hover { background: var(--amber2); transform: scale(1.03); }
 .btn-play-all svg { width: 18px; height: 18px; fill: currentColor; }
+.share-album { position: relative; display: inline-flex; }
+.btn-share-album {
+  background: transparent;
+  color: var(--text2);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 7px 14px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.btn-share-album:hover { color: var(--amber); border-color: var(--amber); }
+.share-album-pop {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 8px);
+  transform: translateX(-50%);
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: var(--paper, #1c2430);
+  color: var(--text);
+  border: 1px solid var(--border);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+  white-space: nowrap;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
+  z-index: 5;
+}
 .btn-repeat-all {
   background: transparent;
   color: var(--text2);
