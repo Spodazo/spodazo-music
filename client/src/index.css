@@ -558,6 +558,27 @@ button.portrait-cover.enlarged {
 .art-chip:focus-visible .zoom-glass {
   opacity: 1;
 }
+.art-note {
+  position: absolute;
+  left: 3px;
+  right: 3px;
+  bottom: 3px;
+  z-index: 2;
+  padding: 2px 3px;
+  border-radius: 4px;
+  background: rgba(8, 12, 18, 0.88);
+  color: #fff;
+  font-size: 9px;
+  line-height: 1.15;
+  letter-spacing: 0.01em;
+  text-align: center;
+  opacity: 0;
+  pointer-events: none;
+}
+.album-art-row .art-chip:hover .art-note,
+.album-art-row .art-chip:focus-visible .art-note {
+  opacity: 1;
+}
 .zoom-glass svg {
   width: 26px;
   height: 26px;

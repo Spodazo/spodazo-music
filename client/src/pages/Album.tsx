@@ -1140,7 +1140,6 @@ export default function AlbumPage() {
                 <button
                   type="button"
                   className={`art-chip${showingArtistPhoto ? " on" : ""}`}
-                  title={album.artists || "Main artist"}
                   aria-label={
                     showingArtistPhoto
                       ? `Show song cover instead of ${album.artists || "the main artist"}`
@@ -1159,13 +1158,13 @@ export default function AlbumPage() {
                     onLoad={(event) => revealLoadedImage(event.currentTarget, mainArtistThumb)}
                   />
                   <ZoomGlass />
+                  <span className="art-note">Main Artists</span>
                 </button>
               ) : null}
               {guest1Url ? (
                 <button
                   type="button"
                   className={`art-chip${showingGuest1 ? " on" : ""}`}
-                  title="Guest artist 1"
                   aria-label={showingGuest1 ? "Show song cover instead of guest artist 1" : "Show guest artist 1"}
                   aria-pressed={showingGuest1}
                   onClick={() => showPortrait("guest1")}
@@ -1179,13 +1178,13 @@ export default function AlbumPage() {
                     onLoad={(event) => revealLoadedImage(event.currentTarget, guest1Thumb)}
                   />
                   <ZoomGlass />
+                  <span className="art-note">Guest Artist</span>
                 </button>
               ) : null}
               {guest2Url ? (
                 <button
                   type="button"
                   className={`art-chip${showingGuest2 ? " on" : ""}`}
-                  title="Guest artist 2"
                   aria-label={showingGuest2 ? "Show song cover instead of guest artist 2" : "Show guest artist 2"}
                   aria-pressed={showingGuest2}
                   onClick={() => showPortrait("guest2")}
@@ -1199,6 +1198,7 @@ export default function AlbumPage() {
                     onLoad={(event) => revealLoadedImage(event.currentTarget, guest2Thumb)}
                   />
                   <ZoomGlass />
+                  <span className="art-note">Guest Artist</span>
                 </button>
               ) : null}
             </div>
