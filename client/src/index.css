@@ -519,6 +519,7 @@ button.portrait-cover.enlarged {
   gap: 12px;
   margin-top: 8px;
   margin-bottom: 18px;
+  margin-left: 14px;
 }
 .art-chip {
   position: relative;
@@ -2509,6 +2510,7 @@ button.t-play-icon {
   .album-head .albums-back { display: none; }
   .album-head { padding: 14px 72px 0 12px; }
   .album-title-box { gap: 10px; padding: 8px 10px; }
+  .album-art-row { margin-left: 10px; }
   .album-art-row .art-chip { width: 64px; height: 64px; }
   .album-cover-thumb { width: 76px; height: 76px; }
   .album-head .alb-name2 { font-size: 1.1rem; }
