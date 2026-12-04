@@ -518,6 +518,7 @@ button.portrait-cover.enlarged {
   align-items: center;
   gap: 12px;
   margin-top: 8px;
+  margin-bottom: 18px;
 }
 .art-chip {
   position: relative;
@@ -564,7 +565,7 @@ button.portrait-cover.enlarged {
 .album-title-box {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-start;
   gap: 14px;
   width: 100%;
   max-width: 100%;
@@ -800,7 +801,7 @@ button.portrait-cover.enlarged {
 }
 .t-lead {
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   gap: 14px;
   flex-shrink: 0;
   align-self: center;
@@ -895,19 +896,12 @@ button.m-cover.enlarged {
 .track-row.active .t-thumb,
 .track-row.playing .t-thumb { opacity: 1; }
 .t-info { flex: 1; min-width: 0; }
-.t-title-line {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-width: 0;
-}
-.t-copy-block { flex: 0 1 auto; min-width: 0; max-width: calc(100% - 56px); }
 button.t-thumb.art-chip {
   width: 44px;
   height: 44px;
   border-radius: 6px;
 }
-.t-title-line .zoom-glass svg { width: 18px; height: 18px; }
+button.t-thumb .zoom-glass svg { width: 18px; height: 18px; }
 .t-title {
   font-family: "Playfair Display", serif;
   font-size: 0.88rem;

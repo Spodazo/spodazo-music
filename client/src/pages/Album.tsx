@@ -1134,29 +1134,8 @@ export default function AlbumPage() {
             <AlbumsBack onLeave={leaveAlbumForHome} />
             <Link href="/playlists" className="playlist-jump">Playlists</Link>
           </div>
-          {albumCoverUrl || mainArtistUrl || guest1Url || guest2Url ? (
+          {mainArtistUrl || guest1Url || guest2Url ? (
             <div className="album-art-row">
-              {albumCoverUrl ? (
-                <button
-                  type="button"
-                  className={`art-chip${showingAlbumCover ? " on" : ""}`}
-                  title={showingAlbumCover ? "Show song cover" : "Show album cover"}
-                  aria-label={showingAlbumCover ? "Show song cover" : "Show album cover"}
-                  aria-pressed={showingAlbumCover}
-                  onClick={() => showPortrait("album")}
-                >
-                  <img
-                    className={imageIsHot(albumCoverThumb) ? "is-hot" : undefined}
-                    src={albumCoverThumb}
-                    alt=""
-                    decoding="sync"
-                    fetchPriority="high"
-                    ref={(img) => revealLoadedImage(img, albumCoverThumb)}
-                    onLoad={(event) => revealLoadedImage(event.currentTarget, albumCoverThumb)}
-                  />
-                  <ZoomGlass />
-                </button>
-              ) : null}
               {mainArtistUrl ? (
                 <button
                   type="button"
@@ -1225,6 +1204,27 @@ export default function AlbumPage() {
             </div>
           ) : null}
           <div className="album-title-box">
+            {albumCoverUrl ? (
+              <button
+                type="button"
+                className={`art-chip${showingAlbumCover ? " on" : ""}`}
+                title={showingAlbumCover ? "Show song cover" : "Show album cover"}
+                aria-label={showingAlbumCover ? "Show song cover" : "Show album cover"}
+                aria-pressed={showingAlbumCover}
+                onClick={() => showPortrait("album")}
+              >
+                <img
+                  className={imageIsHot(albumCoverThumb) ? "is-hot" : undefined}
+                  src={albumCoverThumb}
+                  alt=""
+                  decoding="sync"
+                  fetchPriority="high"
+                  ref={(img) => revealLoadedImage(img, albumCoverThumb)}
+                  onLoad={(event) => revealLoadedImage(event.currentTarget, albumCoverThumb)}
+                />
+                <ZoomGlass />
+              </button>
+            ) : null}
             <h1 className="alb-name2">{album.title}</h1>
           </div>
           <p className="alb-tag">{album.tagline}</p>
@@ -1613,48 +1613,44 @@ function TrackRow({
       ) : (
         <span className="t-num">{pad(track.n)}</span>
       )}
+      {track.imageUrl && onShowCover ? (
+        <button
+          type="button"
+          className={`t-thumb art-chip${coverOn ? " on" : ""}`}
+          aria-label={coverOn ? `Showing ${track.title} cover` : `Show ${track.title} cover`}
+          aria-pressed={coverOn}
+          onClick={(event) => {
+            event.stopPropagation();
+            onShowCover();
+          }}
+        >
+          <img
+            className={imageIsHot(thumbSrc) ? "is-hot" : undefined}
+            src={thumbSrc}
+            alt=""
+            loading="eager"
+            decoding="sync"
+            fetchPriority={index < 8 ? "high" : "auto"}
+            ref={(img) => revealLoadedImage(img, thumbSrc)}
+            onLoad={(event) => revealLoadedImage(event.currentTarget, thumbSrc)}
+          />
+          <ZoomGlass />
+        </button>
+      ) : null}
       </div>
       <div className="t-info">
-        <div className="t-title-line">
-          <div className="t-copy-block">
-            <div className="t-title">
-              {track.title}
-              {track.instrumental ? (
-                <>
-                  <br />
-                  <span className="t-instrumental">(Instrumental)</span>
-                </>
-              ) : null}
-            </div>
-            {isPlaying ? <div className="t-now">Playing</div> : null}
-            {track.scripture ? <div className="t-subtitle">{track.scripture}</div> : null}
-            {track.vocals ? <div className="t-vocals">{track.vocals}</div> : null}
-          </div>
-          {track.imageUrl && onShowCover ? (
-            <button
-              type="button"
-              className={`t-thumb art-chip${coverOn ? " on" : ""}`}
-              aria-label={coverOn ? `Showing ${track.title} cover` : `Show ${track.title} cover`}
-              aria-pressed={coverOn}
-              onClick={(event) => {
-                event.stopPropagation();
-                onShowCover();
-              }}
-            >
-              <img
-                className={imageIsHot(thumbSrc) ? "is-hot" : undefined}
-                src={thumbSrc}
-                alt=""
-                loading="eager"
-                decoding="sync"
-                fetchPriority={index < 8 ? "high" : "auto"}
-                ref={(img) => revealLoadedImage(img, thumbSrc)}
-                onLoad={(event) => revealLoadedImage(event.currentTarget, thumbSrc)}
-              />
-              <ZoomGlass />
-            </button>
+        <div className="t-title">
+          {track.title}
+          {track.instrumental ? (
+            <>
+              <br />
+              <span className="t-instrumental">(Instrumental)</span>
+            </>
           ) : null}
         </div>
+        {isPlaying ? <div className="t-now">Playing</div> : null}
+        {track.scripture ? <div className="t-subtitle">{track.scripture}</div> : null}
+        {track.vocals ? <div className="t-vocals">{track.vocals}</div> : null}
       </div>
       <div className="t-actions">
         <AddToPlaylist
