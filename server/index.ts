@@ -4,6 +4,7 @@ import fs from "fs";
 import path from "path";
 import { registerRoutes } from "./routes";
 import { htmlWithSiteIcons } from "./htmlIcons";
+import { htmlWithSharePreview, loadSharePreview } from "./sharePreview";
 import { assetVersion, contentRevision, convertStoredImages, prepareFaviconSet, resampleStoredSongs, stripStoredSongs, trimStoredArtwork, warmHomeCardImages, warmMobileSongBoosts } from "./media";
 import { ensureDataDirs, syncBundledImages } from "./paths";
 import { ensureSessionTable, sessionMiddleware } from "./session";
@@ -48,13 +49,19 @@ async function start() {
     }
   }
 
-  function pageHtmlWithRevision(source: string): Promise<string> {
+  async function pageHtmlWithRevision(source: string, req: express.Request): Promise<string> {
     const revision = `${assetVersion()}:${contentRevision() || "0"}`;
     const tag = `<meta name="spodazo-rev" content="${revision.replace(/"/g, "")}">`;
     const stamped = source.includes('name="spodazo-rev"')
       ? source.replace(/<meta name="spodazo-rev" content="[^"]*">/, tag)
       : source.replace("</head>", `    ${tag}\n  </head>`);
-    return pageHtml(stamped);
+    let preview = null;
+    try {
+      preview = await loadSharePreview(req);
+    } catch (err) {
+      console.error("[share] preview failed:", err);
+    }
+    return pageHtml(htmlWithSharePreview(stamped, preview));
   }
 
   if (process.env.NODE_ENV === "production") {
@@ -97,7 +104,7 @@ async function start() {
         Expires: "0",
       });
       const html = fs.readFileSync(path.join(publicDir, "index.html"), "utf8");
-      res.send(await pageHtmlWithRevision(html));
+      res.send(await pageHtmlWithRevision(html, req));
     });
   } else {
     const { createServer: createViteServer } = await import("vite");
@@ -120,7 +127,7 @@ async function start() {
       try {
         const indexPath = path.resolve(process.cwd(), "client/index.html");
         const html = await vite.transformIndexHtml(req.originalUrl, fs.readFileSync(indexPath, "utf8"));
-        res.status(200).set({ "Content-Type": "text/html; charset=utf-8" }).end(await pageHtmlWithRevision(html));
+        res.status(200).set({ "Content-Type": "text/html; charset=utf-8" }).end(await pageHtmlWithRevision(html, req));
       } catch (err) {
         next(err);
       }

@@ -1,8 +1,7 @@
-export function songSharePath(albumSlug: string, trackSlug: string, hidden = false): string {
+export function songSharePath(albumSlug: string, trackSlug: string, _hidden = false): string {
   const album = encodeURIComponent(albumSlug);
   const track = encodeURIComponent(trackSlug);
-  if (hidden) return `/song/${album}/${track}`;
-  return `/${album}#${track}`;
+  return `/${album}?song=${track}`;
 }
 
 export function songShareUrl(origin: string, albumSlug: string, trackSlug: string, hidden = false): string {

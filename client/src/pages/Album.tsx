@@ -544,7 +544,8 @@ export default function AlbumPage() {
     if (!album) return;
     const fromHash = () => {
       if (!persistedSessionRestoreAllowed()) return;
-      const hash = decodeURIComponent(location.hash.replace(/^#/, ""));
+      const querySong = new URLSearchParams(window.location.search).get("song");
+      const hash = querySong ? decodeURIComponent(querySong) : decodeURIComponent(location.hash.replace(/^#/, ""));
       if (!hash) return;
       const catalog = albumRef.current || album;
       const index = catalog.tracks.findIndex((item) => item.slug === hash || item.key === hash);
@@ -647,7 +648,7 @@ export default function AlbumPage() {
       writeLastPlace({ path: `/${slug}` });
       return;
     }
-    if (location.hash) {
+    if (location.hash || new URLSearchParams(window.location.search).get("song")) {
       writeLastPlace({ path: `/${slug}` });
       return;
     }

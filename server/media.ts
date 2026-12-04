@@ -17,6 +17,13 @@ export function localImagePath(filename: string): string | null {
   return usableFile(path.join(imagesDir(), filename));
 }
 
+/** Square JPEG for WhatsApp, iMessage, and email link previews. */
+export async function shareImageJpeg(filename: string): Promise<Buffer | null> {
+  const full = localImagePath(filename);
+  if (!full) return null;
+  return sharp(full).rotate().resize(1200, 1200, { fit: "cover", position: "centre" }).jpeg({ quality: 82 }).toBuffer();
+}
+
 export function localSongPath(filename: string): string | null {
   if (!filename) return null;
   return usableFile(path.join(songsDir(), filename));

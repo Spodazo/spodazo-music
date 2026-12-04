@@ -9,7 +9,7 @@ import type { PlayerSetup } from "../shared/types";
 import { loginAdmin, logoutAdmin, requireAdmin } from "./auth";
 import { curatorPasswordMatches, curatorRecoveryError, hashPassword, MIN_PASSWORD_LENGTH } from "./password";
 import { currentIconStamp } from "./htmlIcons";
-import { assetVersion, bumpContentRevision, contentRevision, convertUploadedImage, ensureMobileBoost, FAVICON_PUBLIC_FILES, faviconPublicPath, localSongPath, parseImageWidth, prepareFaviconSet, preparedImagePath, readyMobileBoost, removeSongFile, sendSongFile, shouldConvertImageUpload, shouldStripAudioUpload, stripUploadedSong, trackDownloadName, warmHomeCardImages } from "./media";
+import { assetVersion, bumpContentRevision, contentRevision, convertUploadedImage, ensureMobileBoost, FAVICON_PUBLIC_FILES, faviconPublicPath, localSongPath, parseImageWidth, prepareFaviconSet, preparedImagePath, readyMobileBoost, removeSongFile, sendSongFile, shareImageJpeg, shouldConvertImageUpload, shouldStripAudioUpload, stripUploadedSong, trackDownloadName, warmHomeCardImages } from "./media";
 import { imagesDir, songsDir, uniqueFileName } from "./paths";
 import { getStore } from "./storage";
 import { recordVisit, visitSummary } from "./visitors";
@@ -786,6 +786,25 @@ export function registerRoutes(app: Express): void {
     await store.reorderAlbums(albumIds);
     noteCatalogChange();
     res.json(await store.listAlbums());
+  });
+
+  app.get("/media/share/:file", async (req, res) => {
+    const file = path.basename(decodeURIComponent(req.params.file));
+    try {
+      const jpeg = await shareImageJpeg(file);
+      if (!jpeg) {
+        res.status(404).end();
+        return;
+      }
+      res.set({
+        "Content-Type": "image/jpeg",
+        "Cache-Control": "public, max-age=86400",
+      });
+      res.send(jpeg);
+    } catch (err) {
+      console.error("[media] share image failed", file, err);
+      res.status(404).end();
+    }
   });
 
   app.get("/media/images/:file", async (req, res) => {
