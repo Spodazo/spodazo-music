@@ -1135,99 +1135,99 @@ export default function AlbumPage() {
             <Link href="/playlists" className="playlist-jump">Playlists</Link>
           </div>
           <div className="album-title-box">
-            {albumCoverUrl ? (
-              <button
-                type="button"
-                className={`art-chip${showingAlbumCover ? " on" : ""}`}
-                title={showingAlbumCover ? "Show song cover" : "Show album cover"}
-                aria-label={showingAlbumCover ? "Show song cover" : "Show album cover"}
-                aria-pressed={showingAlbumCover}
-                onClick={() => showPortrait("album")}
-              >
-                <img
-                  className={imageIsHot(albumCoverThumb) ? "is-hot" : undefined}
-                  src={albumCoverThumb}
-                  alt=""
-                  decoding="sync"
-                  fetchPriority="high"
-                  ref={(img) => revealLoadedImage(img, albumCoverThumb)}
-                  onLoad={(event) => revealLoadedImage(event.currentTarget, albumCoverThumb)}
-                />
-                <ZoomGlass />
-              </button>
-            ) : null}
-            <div className="album-title-copy">
-              <h1 className="alb-name2">{album.title}</h1>
-              {mainArtistUrl || guest1Url || guest2Url ? (
-                <div className="album-art-row">
-                  {mainArtistUrl ? (
-                    <button
-                      type="button"
-                      className={`art-chip${showingArtistPhoto ? " on" : ""}`}
-                      aria-label={
-                        showingArtistPhoto
-                          ? `Show song cover instead of ${album.artists || "the main artist"}`
-                          : `Show photo of ${album.artists || "the main artist"}`
-                      }
-                      aria-pressed={showingArtistPhoto}
-                      onClick={() => showPortrait("artist")}
-                    >
-                      <img
-                        className={imageIsHot(mainArtistThumb) ? "is-hot" : undefined}
-                        src={mainArtistThumb}
-                        alt={album.artists || "Main artist"}
-                        fetchPriority="high"
-                        decoding="sync"
-                        ref={(img) => revealLoadedImage(img, mainArtistThumb)}
-                        onLoad={(event) => revealLoadedImage(event.currentTarget, mainArtistThumb)}
-                      />
-                      <ZoomGlass />
-                      <span className="art-note">Main Artists</span>
-                    </button>
-                  ) : null}
-                  {guest1Url ? (
-                    <button
-                      type="button"
-                      className={`art-chip${showingGuest1 ? " on" : ""}`}
-                      aria-label={showingGuest1 ? "Show song cover instead of guest artist 1" : "Show guest artist 1"}
-                      aria-pressed={showingGuest1}
-                      onClick={() => showPortrait("guest1")}
-                    >
-                      <img
-                        className={imageIsHot(guest1Thumb) ? "is-hot" : undefined}
-                        src={guest1Thumb}
-                        alt="Guest artist 1"
-                        decoding="sync"
-                        ref={(img) => revealLoadedImage(img, guest1Thumb)}
-                        onLoad={(event) => revealLoadedImage(event.currentTarget, guest1Thumb)}
-                      />
-                      <ZoomGlass />
-                      <span className="art-note">Guest Artist</span>
-                    </button>
-                  ) : null}
-                  {guest2Url ? (
-                    <button
-                      type="button"
-                      className={`art-chip${showingGuest2 ? " on" : ""}`}
-                      aria-label={showingGuest2 ? "Show song cover instead of guest artist 2" : "Show guest artist 2"}
-                      aria-pressed={showingGuest2}
-                      onClick={() => showPortrait("guest2")}
-                    >
-                      <img
-                        className={imageIsHot(guest2Thumb) ? "is-hot" : undefined}
-                        src={guest2Thumb}
-                        alt="Guest artist 2"
-                        decoding="sync"
-                        ref={(img) => revealLoadedImage(img, guest2Thumb)}
-                        onLoad={(event) => revealLoadedImage(event.currentTarget, guest2Thumb)}
-                      />
-                      <ZoomGlass />
-                      <span className="art-note">Guest Artist</span>
-                    </button>
-                  ) : null}
-                </div>
+            <div className="album-title-top">
+              {albumCoverUrl ? (
+                <button
+                  type="button"
+                  className={`art-chip${showingAlbumCover ? " on" : ""}`}
+                  title={showingAlbumCover ? "Show song cover" : "Show album cover"}
+                  aria-label={showingAlbumCover ? "Show song cover" : "Show album cover"}
+                  aria-pressed={showingAlbumCover}
+                  onClick={() => showPortrait("album")}
+                >
+                  <img
+                    className={imageIsHot(albumCoverThumb) ? "is-hot" : undefined}
+                    src={albumCoverThumb}
+                    alt=""
+                    decoding="sync"
+                    fetchPriority="high"
+                    ref={(img) => revealLoadedImage(img, albumCoverThumb)}
+                    onLoad={(event) => revealLoadedImage(event.currentTarget, albumCoverThumb)}
+                  />
+                  <ZoomGlass />
+                </button>
               ) : null}
+              <h1 className="alb-name2">{album.title}</h1>
             </div>
+            {mainArtistUrl || guest1Url || guest2Url ? (
+              <div className="album-art-row">
+                {mainArtistUrl ? (
+                  <button
+                    type="button"
+                    className={`art-chip${showingArtistPhoto ? " on" : ""}`}
+                    aria-label={
+                      showingArtistPhoto
+                        ? `Show song cover instead of ${album.artists || "the main artist"}`
+                        : `Show photo of ${album.artists || "the main artist"}`
+                    }
+                    aria-pressed={showingArtistPhoto}
+                    onClick={() => showPortrait("artist")}
+                  >
+                    <img
+                      className={imageIsHot(mainArtistThumb) ? "is-hot" : undefined}
+                      src={mainArtistThumb}
+                      alt={album.artists || "Main artist"}
+                      fetchPriority="high"
+                      decoding="sync"
+                      ref={(img) => revealLoadedImage(img, mainArtistThumb)}
+                      onLoad={(event) => revealLoadedImage(event.currentTarget, mainArtistThumb)}
+                    />
+                    <ZoomGlass />
+                    <span className="art-note">Main Artists</span>
+                  </button>
+                ) : null}
+                {guest1Url ? (
+                  <button
+                    type="button"
+                    className={`art-chip${showingGuest1 ? " on" : ""}`}
+                    aria-label={showingGuest1 ? "Show song cover instead of guest artist 1" : "Show guest artist 1"}
+                    aria-pressed={showingGuest1}
+                    onClick={() => showPortrait("guest1")}
+                  >
+                    <img
+                      className={imageIsHot(guest1Thumb) ? "is-hot" : undefined}
+                      src={guest1Thumb}
+                      alt="Guest artist 1"
+                      decoding="sync"
+                      ref={(img) => revealLoadedImage(img, guest1Thumb)}
+                      onLoad={(event) => revealLoadedImage(event.currentTarget, guest1Thumb)}
+                    />
+                    <ZoomGlass />
+                    <span className="art-note">Guest Artist</span>
+                  </button>
+                ) : null}
+                {guest2Url ? (
+                  <button
+                    type="button"
+                    className={`art-chip${showingGuest2 ? " on" : ""}`}
+                    aria-label={showingGuest2 ? "Show song cover instead of guest artist 2" : "Show guest artist 2"}
+                    aria-pressed={showingGuest2}
+                    onClick={() => showPortrait("guest2")}
+                  >
+                    <img
+                      className={imageIsHot(guest2Thumb) ? "is-hot" : undefined}
+                      src={guest2Thumb}
+                      alt="Guest artist 2"
+                      decoding="sync"
+                      ref={(img) => revealLoadedImage(img, guest2Thumb)}
+                      onLoad={(event) => revealLoadedImage(event.currentTarget, guest2Thumb)}
+                    />
+                    <ZoomGlass />
+                    <span className="art-note">Guest Artist</span>
+                  </button>
+                ) : null}
+              </div>
+            ) : null}
           </div>
           <p className="alb-tag">{album.tagline}</p>
           {creditLine(album.artists, album.credits) ? (
