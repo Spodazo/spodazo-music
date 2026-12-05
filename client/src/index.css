@@ -722,6 +722,11 @@ button.portrait-cover.enlarged {
   width: 100%;
   min-width: 0;
 }
+.album-title-top .art-chip,
+.album-art-row .art-chip {
+  width: 79px;
+  height: 79px;
+}
 .album-head .alb-name2 {
   min-width: 0;
   font-family: "Playfair Display", serif;
@@ -2636,7 +2641,8 @@ button.t-play-icon {
   .album-head { padding: 14px 72px 0 12px; }
   .album-title-box { gap: 10px; padding: 8px 10px; }
   .album-title-top { gap: 10px; }
-  .album-art-row .art-chip { width: 64px; height: 64px; }
+  .album-title-top .art-chip,
+  .album-art-row .art-chip { width: 79px; height: 79px; }
   .album-cover-thumb { width: 76px; height: 76px; }
   .album-head .alb-name2 { font-size: 1.1rem; }
   .album-head .alb-tag { font-size: 0.65rem; }
