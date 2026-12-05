@@ -79,9 +79,10 @@ export function audioFileVersion(filename: string): string {
 }
 
 export const LIST_THUMB_WIDTH = 360;
-export const HOME_CARD_WIDTH = 720;
+export const HOME_CARD_WIDTH = 640;
 export const COLLECTION_COVER_WIDTH = 1200;
-const IMAGE_WIDTHS = new Set([LIST_THUMB_WIDTH, HOME_CARD_WIDTH, COLLECTION_COVER_WIDTH]);
+/** Older home cards were requested at 720. Keep accepting that size. */
+const IMAGE_WIDTHS = new Set([LIST_THUMB_WIDTH, 720, HOME_CARD_WIDTH, COLLECTION_COVER_WIDTH]);
 
 export function imageUrl(filename: string, width?: number): string {
   if (!filename) return "";
@@ -109,7 +110,7 @@ export async function warmHomeCardImages(
   }
   await Promise.all(
     [...names].flatMap((name) =>
-      [LIST_THUMB_WIDTH, HOME_CARD_WIDTH].map(async (width) => {
+      [LIST_THUMB_WIDTH, HOME_CARD_WIDTH, COLLECTION_COVER_WIDTH].map(async (width) => {
         const full = localImagePath(name);
         if (!full) return;
         try {
@@ -136,7 +137,7 @@ export async function preparedImagePath(full: string, width?: number): Promise<s
   await sharp(full)
     .rotate()
     .resize(width, width, { fit: "inside", withoutEnlargement: true })
-    .webp({ quality: 78 })
+    .webp({ quality: width >= COLLECTION_COVER_WIDTH ? 76 : 70 })
     .toFile(tmp);
   fs.renameSync(tmp, dest);
   return dest;

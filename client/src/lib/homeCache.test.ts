@@ -126,6 +126,18 @@ test("home cache replaces image URLs when the cover file changes", () => {
   assert.equal(next[0].thumbUrl, "/media/images/New%20Cover.webp?v=new&w=720");
 });
 
+test("home cache takes a new cover size instead of keeping the old one", () => {
+  memory.clear();
+  cacheAlbumsFromNetwork([album({})]);
+  const next = cacheAlbumsFromNetwork([
+    album({
+      thumbUrl: "/media/images/Echoes%20of%20Storms.webp?v=new&w=640",
+      heroUrl: "/media/images/Echoes%20Background.webp?v=new&w=640",
+    }),
+  ]);
+  assert.equal(next[0].thumbUrl, "/media/images/Echoes%20of%20Storms.webp?v=new&w=640");
+});
+
 test("home setup cache keeps the logo URL across deploys", () => {
   memory.clear();
   cacheSetupFromNetwork(setup());

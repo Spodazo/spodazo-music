@@ -80,21 +80,30 @@ export function clearAlbumClientCache() {
   }
 }
 
+function sameImageSize(prevUrl: string, nextUrl: string): boolean {
+  const width = (url: string) => url.match(/[?&]w=(\d+)/)?.[1] || "";
+  return width(prevUrl) === width(nextUrl);
+}
+
 function keepStableImageUrls(prev: PublicAlbum | null, next: PublicAlbum): PublicAlbum {
   if (!prev || prev.id !== next.id) return next;
   const prevTracks = new Map(prev.tracks.map((track) => [track.id, track]));
   return {
     ...next,
-    heroUrl: prev.heroPortrait === next.heroPortrait && prev.heroUrl ? prev.heroUrl : next.heroUrl,
-    thumbUrl: prev.thumb === next.thumb && prev.thumbUrl ? prev.thumbUrl : next.thumbUrl,
-    artistUrl: prev.artistThumb === next.artistThumb && prev.artistUrl ? prev.artistUrl : next.artistUrl,
+    heroUrl: prev.heroPortrait === next.heroPortrait && prev.heroUrl && sameImageSize(prev.heroUrl, next.heroUrl) ? prev.heroUrl : next.heroUrl,
+    thumbUrl: prev.thumb === next.thumb && prev.thumbUrl && sameImageSize(prev.thumbUrl, next.thumbUrl) ? prev.thumbUrl : next.thumbUrl,
+    artistUrl: prev.artistThumb === next.artistThumb && prev.artistUrl && sameImageSize(prev.artistUrl, next.artistUrl) ? prev.artistUrl : next.artistUrl,
     guestArtist1Url:
-      prev.guestArtist1 === next.guestArtist1 && prev.guestArtist1Url ? prev.guestArtist1Url : next.guestArtist1Url,
+      prev.guestArtist1 === next.guestArtist1 && prev.guestArtist1Url && sameImageSize(prev.guestArtist1Url, next.guestArtist1Url)
+        ? prev.guestArtist1Url
+        : next.guestArtist1Url,
     guestArtist2Url:
-      prev.guestArtist2 === next.guestArtist2 && prev.guestArtist2Url ? prev.guestArtist2Url : next.guestArtist2Url,
+      prev.guestArtist2 === next.guestArtist2 && prev.guestArtist2Url && sameImageSize(prev.guestArtist2Url, next.guestArtist2Url)
+        ? prev.guestArtist2Url
+        : next.guestArtist2Url,
     tracks: next.tracks.map((track) => {
       const cached = prevTracks.get(track.id);
-      if (cached && cached.img === track.img && cached.imageUrl) {
+      if (cached && cached.img === track.img && cached.imageUrl && sameImageSize(cached.imageUrl, track.imageUrl)) {
         return { ...track, imageUrl: cached.imageUrl };
       }
       return track;

@@ -111,6 +111,20 @@ test("album cache keeps song image URLs when only the deploy stamp changes", () 
   assert.ok(memory.get(`${ALBUM_CACHE_PREFIX}echoes-of-storms`));
 });
 
+test("album cache takes a sized cover instead of keeping the full file", () => {
+  memory.clear();
+  cacheAlbumFromNetwork(album());
+  const next = cacheAlbumFromNetwork(
+    album({
+      heroUrl: "/media/images/Echoes%20Background.webp?v=new&w=1200",
+      thumbUrl: "/media/images/Echoes%20of%20Storms.webp?v=new&w=1200",
+      tracks: [track({ imageUrl: "/media/images/Echoes%20of%20the%20Storm.webp?v=new&w=1200" })],
+    }),
+  );
+  assert.equal(next.heroUrl, "/media/images/Echoes%20Background.webp?v=new&w=1200");
+  assert.equal(next.tracks[0].imageUrl, "/media/images/Echoes%20of%20the%20Storm.webp?v=new&w=1200");
+});
+
 test("album cache replaces a song image when the file changes", () => {
   memory.clear();
   cacheAlbumFromNetwork(album());

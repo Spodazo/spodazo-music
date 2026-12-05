@@ -5,7 +5,6 @@ import { watchAppUpdates } from "./lib/appUpdate";
 import { dropLegacyAudioCaches } from "./lib/audioCache";
 import { persistedSessionRestoreAllowed, restoreLastPlace } from "./lib/lastPlace";
 import { prefetchHome, readCachedAlbums, readCachedSetup } from "./lib/homeCache";
-import { prefetchAlbumImages, readCachedAlbum } from "./lib/albumCache";
 import { prefetchCachedImages } from "./lib/images";
 import { restorePalette } from "./lib/palette";
 import { applySiteIcons } from "./lib/siteIcons";
@@ -19,12 +18,8 @@ const cachedAlbums = readCachedAlbums();
 prefetchCachedImages([
   cachedSetup?.logoUrl,
   cachedSetup?.collectionCoverUrl,
-  ...cachedAlbums.flatMap((album) => [album.thumbUrl, album.heroUrl]),
+  ...cachedAlbums.map((album) => album.thumbUrl),
 ]);
-for (const album of cachedAlbums) {
-  const cached = readCachedAlbum(album.slug);
-  if (cached) prefetchAlbumImages(cached);
-}
 void dropLegacyAudioCaches();
 const allowSessionRestore = persistedSessionRestoreAllowed();
 const lastPath = allowSessionRestore

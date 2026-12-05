@@ -1,5 +1,5 @@
 import type { AlbumListItem, PlayerSetup } from "@shared/types";
-import { prefetchAlbums } from "./albumCache";
+import { prefetchCachedImages } from "./images";
 import { fetchAlbums, fetchPlayerSetup } from "./api";
 import { applySiteIcons } from "./siteIcons";
 
@@ -77,12 +77,17 @@ export function clearHomeClientCache() {
   }
 }
 
+function sameCardSize(prevUrl: string, nextUrl: string): boolean {
+  const width = (url: string) => url.match(/[?&]w=(\d+)/)?.[1] || "";
+  return width(prevUrl) === width(nextUrl);
+}
+
 export function cacheAlbumsFromNetwork(next: AlbumListItem[]): AlbumListItem[] {
   const prev = readCachedAlbums();
   const prevById = new Map(prev.map((album) => [album.id, album]));
   const merged = next.map((album) => {
     const cached = prevById.get(album.id);
-    if (cached && cached.thumb === album.thumb && cached.heroPortrait === album.heroPortrait) {
+    if (cached && cached.thumb === album.thumb && cached.heroPortrait === album.heroPortrait && sameCardSize(cached.thumbUrl, album.thumbUrl)) {
       return { ...album, thumbUrl: cached.thumbUrl, heroUrl: cached.heroUrl };
     }
     return album;
@@ -99,9 +104,9 @@ export function cacheSetupFromNetwork(next: PlayerSetup): PlayerSetup {
   }
   const merged: PlayerSetup = {
     ...next,
-    logoUrl: prev.logo === next.logo && prev.logoUrl ? prev.logoUrl : next.logoUrl,
+    logoUrl: prev.logo === next.logo && prev.logoUrl && sameCardSize(prev.logoUrl, next.logoUrl) ? prev.logoUrl : next.logoUrl,
     collectionCoverUrl:
-      prev.collectionCover === next.collectionCover && prev.collectionCoverUrl
+      prev.collectionCover === next.collectionCover && prev.collectionCoverUrl && sameCardSize(prev.collectionCoverUrl, next.collectionCoverUrl)
         ? prev.collectionCoverUrl
         : next.collectionCoverUrl,
     footerImageUrl:
@@ -150,8 +155,12 @@ export function refreshHome() {
 export function prefetchHome() {
   void loadHomeAlbums()
     .then((albums) => {
-      prefetchAlbums(albums.map((album) => album.slug));
+      prefetchCachedImages(albums.map((album) => album.thumbUrl));
     })
     .catch(() => undefined);
-  void loadHomeSetup();
+  void loadHomeSetup()
+    .then((setup) => {
+      prefetchCachedImages([setup.logoUrl, setup.collectionCoverUrl]);
+    })
+    .catch(() => undefined);
 }

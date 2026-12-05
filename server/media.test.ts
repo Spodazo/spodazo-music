@@ -6,7 +6,7 @@ import sharp from "sharp";
 import test from "node:test";
 import { execFile } from "child_process";
 import { promisify } from "util";
-import { assetVersion, audioFileVersion, audioUrl, bumpContentRevision, contentRevision, convertStoredImages, convertUploadedImage, encodeIco, ensureMobileBoost, FAVICON_PUBLIC_FILES, faviconPublicPath, formatDuration, HOME_CARD_WIDTH, imageUrl, isVbrMp3, LIST_THUMB_WIDTH, mp3DataOffset, mp3DurationSeconds, mp3SampleRate, parseImageWidth, prepareFaviconSet, prepareMp3, preparedImagePath, readyMobileBoost, removeSongFile, shouldConvertImageUpload, shouldStripAudioUpload, stripMp3Tags, stripUploadedSong, trackDownloadName, trimWhiteMargins, warmHomeCardImages, xingFrameLength } from "./media";
+import { assetVersion, audioFileVersion, audioUrl, bumpContentRevision, COLLECTION_COVER_WIDTH, contentRevision, convertStoredImages, convertUploadedImage, encodeIco, ensureMobileBoost, FAVICON_PUBLIC_FILES, faviconPublicPath, formatDuration, HOME_CARD_WIDTH, imageUrl, isVbrMp3, LIST_THUMB_WIDTH, mp3DataOffset, mp3DurationSeconds, mp3SampleRate, parseImageWidth, prepareFaviconSet, prepareMp3, preparedImagePath, readyMobileBoost, removeSongFile, shouldConvertImageUpload, shouldStripAudioUpload, stripMp3Tags, stripUploadedSong, trackDownloadName, trimWhiteMargins, warmHomeCardImages, xingFrameLength } from "./media";
 
 function mpegFrame(header: number[], size: number, fill = 0x22) {
   const frame = Buffer.alloc(size, fill);
@@ -354,6 +354,7 @@ test("warmHomeCardImages writes card thumbs without blocking missing files", asy
   const thumbs = fs.readdirSync(path.join(dir, "image-thumbs"));
   assert.equal(thumbs.some((file) => file.includes(`${HOME_CARD_WIDTH}-`) && file.endsWith(".webp")), true);
   assert.equal(thumbs.some((file) => file.includes(`${LIST_THUMB_WIDTH}-`) && file.endsWith(".webp")), true);
+  assert.equal(thumbs.some((file) => file.includes(`${COLLECTION_COVER_WIDTH}-`) && file.endsWith(".webp")), true);
 });
 
 test("convertUploadedImage stores album art as WebP", async () => {
