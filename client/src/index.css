@@ -839,7 +839,18 @@ button.portrait-cover.enlarged {
   gap: 6px;
   transition: background 0.2s, transform 0.1s;
 }
-.btn-play-all:hover { background: var(--amber2); transform: scale(1.03); }
+.hero-play .btn-play-all {
+  background: transparent;
+  color: var(--text2);
+  border: 1px solid var(--border);
+}
+.hero-play .btn-play-all:hover { color: var(--amber); border-color: var(--amber); background: transparent; }
+.hero-play .btn-play-all.on {
+  background: var(--amber);
+  color: var(--on-accent);
+  border-color: var(--amber);
+}
+.hero-play .btn-play-all.on:hover { background: var(--amber2); color: var(--on-accent); }
 .btn-play-all svg { width: 18px; height: 18px; fill: currentColor; }
 .share-album { position: relative; display: inline-flex; }
 .track-panel:not(.playlist-panel) .share-album { display: flex; }

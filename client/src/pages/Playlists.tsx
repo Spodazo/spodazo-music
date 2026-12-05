@@ -24,6 +24,8 @@ import { prefetchAlbum, readCachedAlbum } from "../lib/albumCache";
 import { loadHomeAlbums, readCachedAlbums } from "../lib/homeCache";
 import { parseDurationLabel } from "../lib/listeningTime";
 import { imageIsHot, LIST_THUMB_WIDTH, revealLoadedImage, withImageWidth } from "../lib/images";
+import { indexAfterTrackEnd } from "../lib/playQueue";
+import { copyText, songShareUrl } from "../lib/shareLink";
 import {
   addPlaylistSong,
   albumsForPlaylistPicker,
@@ -161,7 +163,8 @@ function PlaylistDetail({ id }: { id: string }) {
   const [playing, setPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
-  const [repeatAll, setRepeatAll] = useState(false);
+  const [playAll, setPlayAll] = useState(false);
+  const [repeatOne, setRepeatOne] = useState(false);
   const [phoneRestartNote, setPhoneRestartNote] = useState(false);
   const [playError, setPlayError] = useState("");
   const [audioGen, setAudioGen] = useState(0);
@@ -170,7 +173,8 @@ function PlaylistDetail({ id }: { id: string }) {
   const activeRef = useRef<number | null>(null);
   const wantPlayingRef = useRef(false);
   const currentUrlRef = useRef("");
-  const repeatAllRef = useRef(false);
+  const playAllRef = useRef(false);
+  const repeatOneRef = useRef(false);
   const rerouteRef = useRef<{ time: number; playing: boolean; keepAudible?: boolean } | null>(null);
   const stopRouteSettleRef = useRef<(() => void) | null>(null);
   const wakeRef = useRef<WakeLockSentinel | null>(null);
@@ -207,8 +211,13 @@ function PlaylistDetail({ id }: { id: string }) {
   }, [active]);
 
   useEffect(() => {
-    repeatAllRef.current = repeatAll;
-  }, [repeatAll]);
+    playAllRef.current = playAll;
+  }, [playAll]);
+
+  useEffect(() => {
+    repeatOneRef.current = repeatOne;
+    if (audioRef.current) audioRef.current.loop = repeatOne;
+  }, [repeatOne, audioGen]);
 
   useEffect(() => {
     let cancelled = false;
@@ -280,6 +289,41 @@ function PlaylistDetail({ id }: { id: string }) {
         setPlayError("This song could not be played.");
         markPhonePlayFailed();
       });
+  }
+
+  function togglePlayAll() {
+    const next = !playAll;
+    setPlayAll(next);
+    if (!next || !songsRef.current.length) return;
+    setRepeatOne(false);
+    if (playing) return;
+    const index = active ?? 0;
+    if (active === index && currentUrlRef.current) {
+      togglePlay();
+      return;
+    }
+    playAt(index, false);
+  }
+
+  function toggleRepeatOne(index: number) {
+    if (active === index && repeatOne) {
+      setRepeatOne(false);
+      return;
+    }
+    setRepeatOne(true);
+    setPlayAll(false);
+    if (active !== index || !currentUrlRef.current) playAt(index, false);
+  }
+
+  function playAgain(index: number) {
+    const audio = audioRef.current;
+    if (active === index && audio && currentUrlRef.current) {
+      audio.currentTime = 0;
+      setCurrentTime(0);
+      if (audio.paused) togglePlay();
+      return;
+    }
+    playAt(index, false);
   }
 
   function togglePlay() {
@@ -404,18 +448,16 @@ function PlaylistDetail({ id }: { id: string }) {
       markPhonePlayFailed();
       return;
     }
+    if (repeatOneRef.current) return;
     if (index === null) return;
-    if (index < songsRef.current.length - 1) {
-      playAt(index + 1, true);
+    const next = indexAfterTrackEnd(index, songsRef.current.length, playAllRef.current);
+    if (next === null) {
+      wantPlayingRef.current = false;
+      setPlaying(false);
+      releaseWake();
       return;
     }
-    if (repeatAllRef.current && songsRef.current.length) {
-      playAt(0, true);
-      return;
-    }
-    wantPlayingRef.current = false;
-    setPlaying(false);
-    releaseWake();
+    playAt(next, true);
   }
 
   function seek(event: MouseEvent<HTMLDivElement>) {
@@ -522,26 +564,14 @@ function PlaylistDetail({ id }: { id: string }) {
           <div className="hero-play">
             <button
               type="button"
-              className="btn-play-all"
+              className={`btn-play-all${playAll ? " on" : ""}`}
               disabled={!songs.length}
+              aria-pressed={playAll}
+              title={playAll ? "Play All on — click to play only this song" : "Play All"}
               onPointerDown={warm}
-              onClick={() => {
-                if (active !== null && currentUrlRef.current) {
-                  togglePlay();
-                  return;
-                }
-                playAt(0, false);
-              }}
+              onClick={togglePlayAll}
             >
-              {playing ? "Pause" : "Play"}
-            </button>
-            <button
-              type="button"
-              className={`btn-repeat-all${repeatAll ? " on" : ""}`}
-              aria-pressed={repeatAll}
-              onClick={() => setRepeatAll((value) => !value)}
-            >
-              All
+              Play All
             </button>
             <button type="button" className="playlist-text-btn" onClick={() => setAdding((value) => !value)}>
               {adding ? "Close" : "Add songs"}
@@ -597,6 +627,7 @@ function PlaylistDetail({ id }: { id: string }) {
               index={index}
               active={active === index}
               isPlaying={active === index && playing}
+              repeatOneOn={active === index && repeatOne}
               onWarm={warm}
               onOpen={() => {
                 if (active === index && currentUrlRef.current) {
@@ -605,6 +636,15 @@ function PlaylistDetail({ id }: { id: string }) {
                 }
                 playAt(index, false);
               }}
+              onPlayPause={() => {
+                if (active === index && currentUrlRef.current) {
+                  togglePlay();
+                  return;
+                }
+                playAt(index, false);
+              }}
+              onToggleRepeat={() => toggleRepeatOne(index)}
+              onPlayAgain={() => playAgain(index)}
               onRemove={() => onRemove(song.trackId)}
             />
           ))}
@@ -622,19 +662,41 @@ function PlaylistRow({
   index,
   active,
   isPlaying,
+  repeatOneOn,
   onWarm,
   onOpen,
+  onPlayPause,
+  onToggleRepeat,
+  onPlayAgain,
   onRemove,
 }: {
   song: PlaylistSongRef;
   index: number;
   active: boolean;
   isPlaying: boolean;
+  repeatOneOn: boolean;
   onWarm: () => void;
   onOpen: () => void;
+  onPlayPause: () => void;
+  onToggleRepeat: () => void;
+  onPlayAgain: () => void;
   onRemove: () => void;
 }) {
+  const [copied, setCopied] = useState(false);
   const thumbSrc = song.imageUrl ? withImageWidth(song.imageUrl, LIST_THUMB_WIDTH) : "";
+
+  async function copyLink(event: MouseEvent<HTMLButtonElement>) {
+    event.stopPropagation();
+    const cached = readCachedAlbum(song.albumSlug);
+    const known = cached?.tracks.find((track) => track.id === song.trackId)?.slug;
+    const slug = known || (await prefetchAlbum(song.albumSlug).catch(() => null))?.tracks.find((track) => track.id === song.trackId)?.slug;
+    if (!slug) return;
+    if (await copyText(songShareUrl(window.location.origin, song.albumSlug, slug))) {
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1600);
+    }
+  }
+
   return (
     <div
       className={`track-row${active ? " active" : ""}${isPlaying ? " playing" : ""}`}
@@ -659,18 +721,67 @@ function PlaylistRow({
       <div className="t-info">
         <div className="t-title">{song.title}</div>
         <div className="t-subtitle">{song.albumTitle}</div>
+        {song.scripture ? <div className="t-subtitle">{song.scripture}</div> : null}
+      </div>
+      <div className="t-actions">
+        <button
+          type="button"
+          className={`t-repeat${repeatOneOn ? " on" : ""}`}
+          title={repeatOneOn ? "Repeat song on — click to turn off" : "Repeat song"}
+          aria-pressed={repeatOneOn}
+          aria-label={repeatOneOn ? `Turn off repeat for ${song.title}` : `Repeat ${song.title}`}
+          onClick={(event) => {
+            event.stopPropagation();
+            onToggleRepeat();
+          }}
+        >
+          <IconRepeatOne />
+        </button>
+        <button
+          type="button"
+          className="t-again"
+          title="Play again"
+          aria-label={`Play ${song.title} again from the beginning`}
+          onClick={(event) => {
+            event.stopPropagation();
+            onPlayAgain();
+          }}
+        >
+          <IconRestart />
+        </button>
+        <button
+          type="button"
+          className={`t-copy${copied ? " on" : ""}`}
+          data-tip={copied ? "Copied" : "Copy link to send this song to your friends.."}
+          aria-label={copied ? `Copied link to ${song.title}` : "Copy link to send this song to your friends.."}
+          onClick={copyLink}
+        >
+          {copied ? "Copied" : <IconLink />}
+        </button>
+        <button
+          type="button"
+          className="playlist-text-btn"
+          onPointerDown={(event) => event.stopPropagation()}
+          onClick={(event) => {
+            event.stopPropagation();
+            onRemove();
+          }}
+        >
+          Remove
+        </button>
       </div>
       <span className="t-dur">{song.durationLabel || "—"}</span>
       <button
         type="button"
-        className="playlist-text-btn"
-        onPointerDown={(event) => event.stopPropagation()}
+        className="t-play-icon"
+        title={isPlaying ? "Pause" : "Play"}
+        aria-label={isPlaying ? `Pause ${song.title}` : `Play ${song.title}`}
         onClick={(event) => {
           event.stopPropagation();
-          onRemove();
+          onPlayPause();
         }}
       >
-        Remove
+        {isPlaying ? <IconPause /> : <IconPlay />}
       </button>
     </div>
   );
@@ -778,4 +889,41 @@ function formatTime(seconds: number): string {
   const m = Math.floor(seconds / 60);
   const s = Math.floor(seconds % 60);
   return `${m}:${String(s).padStart(2, "0")}`;
+}
+
+function IconPlay() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg>
+  );
+}
+
+function IconPause() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z" /></svg>
+  );
+}
+
+function IconRestart() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M12 5V1L7 6l5 5V7c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6H4c0 4.42 3.58 8 8 8s8-3.58 8-8-3.58-8-8-8z" />
+    </svg>
+  );
+}
+
+function IconRepeatOne() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M7 7h10v3l4-4-4-4v3H5v6h2V7zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2v4z" />
+      <path d="M13 15V9h-1.1L10 10.1v1.1l1.4-.9H11.5V15H13z" />
+    </svg>
+  );
+}
+
+function IconLink() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M3.9 12a5 5 0 0 1 5-5h3v2h-3a3 3 0 1 0 0 6h3v2h-3a5 5 0 0 1-5-5zm7-1h2.2v2H10.9zm3.2-4h3a5 5 0 0 1 0 10h-3v-2h3a3 3 0 1 0 0-6h-3z" />
+    </svg>
+  );
 }

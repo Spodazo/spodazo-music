@@ -39,6 +39,7 @@ import IconBack from "../components/IconBack";
 import { imageIsHot, LIST_THUMB_WIDTH, revealLoadedImage, withImageWidth } from "../lib/images";
 import { applyPalette } from "../lib/palette";
 import { playlistSongFromTrack } from "../lib/playlists";
+import { indexAfterTrackEnd } from "../lib/playQueue";
 
 function formatTime(seconds: number): string {
   if (!Number.isFinite(seconds) || seconds < 0) return "0:00";
@@ -183,7 +184,7 @@ export default function AlbumPage() {
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
   const [durations, setDurations] = useState<Record<string, string>>({});
-  const [repeatAll, setRepeatAll] = useState(false);
+  const [playAll, setPlayAll] = useState(false);
   const [albumLinkCopied, setAlbumLinkCopied] = useState(false);
   const [repeatOne, setRepeatOne] = useState(false);
   const [lyricsOpen, setLyricsOpen] = useState(false);
@@ -952,18 +953,24 @@ export default function AlbumPage() {
     resetLyricFollow();
   }
 
-  function toggleRepeatAll() {
-    setRepeatAll((on) => {
-      const next = !on;
-      if (next) setRepeatOne(false);
-      return next;
-    });
+  function togglePlayAll() {
+    const next = !playAll;
+    setPlayAll(next);
+    if (!next || !album?.tracks.length) return;
+    setRepeatOne(false);
+    if (playing) return;
+    const index = active ?? 0;
+    if (active === index && currentUrlRef.current) {
+      togglePlay();
+      return;
+    }
+    openAt(index, true);
   }
 
   function toggleRepeatOne() {
     setRepeatOne((on) => {
       const next = !on;
-      if (next) setRepeatAll(false);
+      if (next) setPlayAll(false);
       return next;
     });
   }
@@ -1019,18 +1026,14 @@ export default function AlbumPage() {
     }
     if (repeatOne) return;
     if (!album || active === null) return;
-    const onLastTrack = active >= album.tracks.length - 1;
-    if (onLastTrack && !repeatAll) wantPlayingRef.current = false;
-    if (active < album.tracks.length - 1) {
-      playAt(active + 1, true, true);
+    const next = indexAfterTrackEnd(active, album.tracks.length, playAll);
+    if (next === null) {
+      wantPlayingRef.current = false;
+      setPlaying(false);
+      releaseWake();
       return;
     }
-    if (repeatAll) {
-      playAt(0, true, true);
-      return;
-    }
-    setPlaying(false);
-    releaseWake();
+    playAt(next, true, true);
   }
 
   function seek(event: MouseEvent<HTMLDivElement>) {
@@ -1246,9 +1249,12 @@ export default function AlbumPage() {
           </div>
           <div className="hero-play">
             <button
-              className="btn-play-all"
+              type="button"
+              className={`btn-play-all${playAll ? " on" : ""}`}
+              aria-pressed={playAll}
+              title={playAll ? "Play All on — click to play only this song" : "Play All"}
               onPointerDown={() => warm()}
-              onClick={() => openAt(0, true)}
+              onClick={togglePlayAll}
             >
               <IconPlay />
               Play All
@@ -1270,16 +1276,6 @@ export default function AlbumPage() {
               </button>
               {albumLinkCopied ? <span className="share-album-pop" role="status">Link copied</span> : null}
             </span>
-            <button
-              className={`btn-repeat-all${repeatAll ? " on" : ""}`}
-              onClick={toggleRepeatAll}
-              title={repeatAll ? "Repeat all on — click to turn off" : "Repeat all"}
-              aria-pressed={repeatAll}
-              aria-label="Repeat all"
-            >
-              <IconRepeat />
-              All
-            </button>
           </div>
           {phoneRestartNote ? (
             <p className="phone-restart-note" role="status">
@@ -1318,7 +1314,7 @@ export default function AlbumPage() {
                   return;
                 }
                 setRepeatOne(true);
-                setRepeatAll(false);
+                setPlayAll(false);
                 playAt(index, true);
               }}
               onPlayAgain={() => {
@@ -1415,15 +1411,6 @@ export default function AlbumPage() {
                 </button>
                 <button className="ctrl" onClick={() => navigate(1)} title="Next" aria-label="Next">
                   <IconNext />
-                </button>
-                <button
-                  className={`ctrl${repeatAll ? " on" : ""}`}
-                  onClick={toggleRepeatAll}
-                  title={repeatAll ? "Repeat all on — click to turn off" : "Repeat all"}
-                  aria-pressed={repeatAll}
-                  aria-label="Repeat all"
-                >
-                  <IconRepeat />
                 </button>
                 <button
                   className={`ctrl repeat-one${repeatOne ? " on" : ""}`}
@@ -1756,12 +1743,6 @@ function IconPrev() {
 function IconNext() {
   return (
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18l8.5-6L6 6v12zm2-8.14L11.03 12 8 14.14V9.86zM16 6h2v12h-2z" /></svg>
-  );
-}
-
-function IconRepeat() {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h10v3l4-4-4-4v3H5v6h2V7zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2v4z" /></svg>
   );
 }
 
