@@ -946,7 +946,6 @@ button.portrait-cover.enlarged {
   gap: 14px;
   padding: 11px 28px;
   border-bottom: 1px solid var(--border);
-  cursor: pointer;
   transition: background 0.18s;
   position: relative;
 }
@@ -1220,6 +1219,27 @@ button.t-play-icon {
   background: color-mix(in srgb, var(--amber) 10%, transparent);
 }
 .t-play-icon svg { width: 22px; height: 22px; fill: currentColor; }
+.t-play-col {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  flex-shrink: 0;
+}
+.t-lyrics {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--amber);
+  font: inherit;
+  font-size: 0.62rem;
+  line-height: 1.2;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.t-lyrics:hover { color: var(--text); }
 
 .site-footer {
   padding: 16px 32px 14px;
@@ -3228,7 +3248,7 @@ button.t-play-icon {
   cursor: pointer;
 }
 .playlist-text-btn.danger { color: #e7b4b4; }
-.playlist-now {
+.playlist-panel .track-row { cursor: pointer; }
   flex: 1 0 100%;
   display: flex;
   flex-direction: column;

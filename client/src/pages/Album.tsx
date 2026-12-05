@@ -964,7 +964,7 @@ export default function AlbumPage() {
       togglePlay();
       return;
     }
-    openAt(index, true);
+    playAt(index, true);
   }
 
   function toggleRepeatOne() {
@@ -1594,7 +1594,6 @@ function TrackRow({
       data-i={index}
       aria-current={isPlaying ? "true" : undefined}
       onPointerDown={onWarm}
-      onClick={onOpen}
     >
       <div className="t-lead">
       {isPlaying ? (
@@ -1684,18 +1683,32 @@ function TrackRow({
         </button>
       </div>
       <span className="t-dur">{durationLabel || "—"}</span>
-      <button
-        type="button"
-        className="t-play-icon"
-        title={isPlaying ? "Pause" : "Play"}
-        aria-label={isPlaying ? `Pause ${track.title}` : `Play ${track.title}`}
-        onClick={(event) => {
-          event.stopPropagation();
-          onPlayPause();
-        }}
-      >
-        {isPlaying ? <IconPause /> : <IconPlay />}
-      </button>
+      <div className="t-play-col">
+        <button
+          type="button"
+          className="t-play-icon"
+          title={isPlaying ? "Pause" : "Play"}
+          aria-label={isPlaying ? `Pause ${track.title}` : `Play ${track.title}`}
+          onClick={(event) => {
+            event.stopPropagation();
+            onPlayPause();
+          }}
+        >
+          {isPlaying ? <IconPause /> : <IconPlay />}
+        </button>
+        {isPlaying ? (
+          <button
+            type="button"
+            className="t-lyrics"
+            onClick={(event) => {
+              event.stopPropagation();
+              onOpen();
+            }}
+          >
+            Lyrics and info...
+          </button>
+        ) : null}
+      </div>
     </div>
   );
 }
