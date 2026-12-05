@@ -101,11 +101,14 @@
           if (page && page !== next) return true;
           return !!(from && from !== next);
         }
+        function inAdmin() {
+          return location.pathname === "/admin" || location.pathname.indexOf("/admin/") === 0;
+        }
         function isBusy() {
           var playing = Array.prototype.some.call(document.querySelectorAll("audio"), function (audio) {
             return !audio.paused && !audio.ended && audio.currentTime > 0.2;
           });
-          return playing || (lastPlayAt && performance.now() - lastPlayAt < HOLD_MS);
+          return inAdmin() || playing || (lastPlayAt && performance.now() - lastPlayAt < HOLD_MS);
         }
         function stamp(next) {
           return String(next).replace(/[^a-zA-Z0-9_-]/g, "-").slice(0, 80);
@@ -178,7 +181,18 @@
             })
             .catch(function () {});
         }
+        var wasAdmin = inAdmin();
+        function onRoute() {
+          var admin = inAdmin();
+          var leftAdmin = wasAdmin && !admin;
+          wasAdmin = admin;
+          if (!leftAdmin) return;
+          if (pending) flush();
+          check();
+        }
         check();
+        window.addEventListener("spodazo-route", onRoute);
+        window.addEventListener("popstate", onRoute);
         setInterval(function () {
           if (pending) flush();
           check();

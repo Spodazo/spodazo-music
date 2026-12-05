@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import {
   buildReloadUrl,
+  isAdminArea,
   isCodeUpdate,
   readStoredRevision,
   shouldApplyUpdate,
@@ -106,6 +107,18 @@ test("a playing or just-started song is never yanked by a full-page reload", () 
   assert.equal(shouldHoldAppUpdate(false, 6000), false);
 });
 
+test("editing in admin holds the reload until the admin area closes", () => {
+  assert.equal(isAdminArea("/admin"), true);
+  assert.equal(isAdminArea("/admin/"), true);
+  assert.equal(isAdminArea("/echoes-of-storms"), false);
+  assert.equal(shouldHoldAppUpdate(false, 8000, "/admin"), true);
+  assert.equal(shouldHoldAppUpdate(false, 8000, "/"), false);
+  const src = readFileSync(new URL("./appUpdate.ts", import.meta.url), "utf8");
+  assert.match(src, /spodazo-route/);
+  assert.match(src, /leftAdmin/);
+  assert.match(src, /isAdminArea\(window\.location\.pathname\)/);
+});
+
 test("a deploy or catalog cache-bust waits for active playback to pause or end", () => {
   const src = readFileSync(new URL("./appUpdate.ts", import.meta.url), "utf8");
   const apply = src.slice(src.indexOf("async function applyWhenIdle"), src.indexOf("async function check"));
@@ -136,6 +149,9 @@ test("the HTML fallback updater cache-busts song and lyric changes too", () => {
   assert.match(html, /addEventListener\(["']ended["']/);
   assert.match(html, /spodazo-rev/);
   assert.match(html, /needsReload/);
+  assert.match(html, /inAdmin\(\)/);
+  assert.match(html, /spodazo-route/);
+  assert.match(html, /leftAdmin/);
   assert.match(html, /setTimeout\(go, 800\)/);
   assert.doesNotMatch(html, /fromBuild === toBuild/);
 });

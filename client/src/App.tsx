@@ -63,6 +63,10 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    window.dispatchEvent(new Event("spodazo-route"));
+  }, [location]);
+
+  useEffect(() => {
     if (location.startsWith("/admin")) return;
     recordVisit(location || "/");
   }, [location]);

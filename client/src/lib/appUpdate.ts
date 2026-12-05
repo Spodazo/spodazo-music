@@ -67,11 +67,22 @@ export function updateApplyMode(current: string, next: string): UpdateApplyMode 
 /** Protect Safari's startup pause and give a newly started song time to settle. */
 export const UPDATE_PLAY_HOLD_MS = 5000;
 
+/** The curator is editing. A catalog save must not reload this tab until they leave. */
+export function isAdminArea(pathname: string): boolean {
+  return pathname === "/admin" || pathname.startsWith("/admin/");
+}
+
 /**
- * Hold a full-page code reload while a song is playing or just started.
+ * Hold a full-page code reload while a song is playing or just started,
+ * and while the admin area is open.
  * Catalog refreshes never reload the page.
  */
-export function shouldHoldAppUpdate(listening: boolean, msSincePlay = Number.POSITIVE_INFINITY): boolean {
+export function shouldHoldAppUpdate(
+  listening: boolean,
+  msSincePlay = Number.POSITIVE_INFINITY,
+  pathname = "",
+): boolean {
+  if (isAdminArea(pathname)) return true;
   return listening || msSincePlay < UPDATE_PLAY_HOLD_MS;
 }
 
@@ -182,7 +193,7 @@ export function watchAppUpdates() {
   }
 
   function isBusy() {
-    return shouldHoldAppUpdate(isListening(), msSincePlay());
+    return shouldHoldAppUpdate(isListening(), msSincePlay(), window.location.pathname);
   }
 
   async function reloadNow(revision: string) {
@@ -243,7 +254,19 @@ export function watchAppUpdates() {
     pauseFlushTimer = window.setTimeout(flushPending, remaining);
   }
 
+  let wasAdmin = isAdminArea(window.location.pathname);
+  function onRoute() {
+    const admin = isAdminArea(window.location.pathname);
+    const leftAdmin = wasAdmin && !admin;
+    wasAdmin = admin;
+    if (!leftAdmin) return;
+    if (pendingRevision) flushPending();
+    void check();
+  }
+
   void check();
+  window.addEventListener("spodazo-route", onRoute);
+  window.addEventListener("popstate", onRoute);
   window.setInterval(() => {
     if (pendingRevision) flushPending();
     void check();
