@@ -1235,7 +1235,7 @@ button.t-play-icon {
   background: none;
   color: var(--muted);
   font-family: Inter, sans-serif;
-  font-size: 0.62rem;
+  font-size: 0.74rem;
   font-weight: 400;
   line-height: 1.2;
   letter-spacing: 0;
@@ -2704,8 +2704,8 @@ button.t-play-icon {
   .t-eq { height: 36px; }
   .t-title { font-size: 0.78rem; white-space: normal; }
   .t-subtitle { font-size: 0.58rem; }
-  .t-vocals,
-  .t-lyrics { font-size: 0.58rem; }
+  .t-vocals { font-size: 0.58rem; }
+  .t-lyrics { font-size: 0.7rem; }
   .site-footer { padding: 10px 12px; }
   .hero-thumb { width: 76px; height: 76px; }
   .lightbox-card img {
