@@ -1659,6 +1659,14 @@ button.t-play-icon {
   word-break: break-word;
   margin-top: 16px;
 }
+.introduction-text a,
+.song-share-intro a {
+  color: var(--amber);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.introduction-text a:hover,
+.song-share-intro a:hover { color: var(--text); }
 .sing-along-btn {
   display: block;
   width: max-content;

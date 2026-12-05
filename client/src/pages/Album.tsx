@@ -35,6 +35,7 @@ import { lyricLines } from "@shared/lyrics";
 import { copyrightLines, creditLine, DEFAULT_PLAYER_SETUP } from "@shared/seed-data";
 import type { PlayerSetup, PublicAlbum, PublicTrack } from "@shared/types";
 import AddToPlaylist from "../components/AddToPlaylist";
+import LinkedText from "../components/LinkedText";
 import IconBack from "../components/IconBack";
 import { imageIsHot, LIST_THUMB_WIDTH, revealLoadedImage, withImageWidth } from "../lib/images";
 import { applyPalette } from "../lib/palette";
@@ -1463,7 +1464,11 @@ export default function AlbumPage() {
             ) : null}
             <div className={`lyrics-dock${lyricsOpen && trackHasLyrics(track) ? " has-sheet" : ""}`}>
               <div className="lyrics-section lyrics-static">
-                {introduction ? <div className="introduction-text">{introduction}</div> : null}
+                {introduction ? (
+                  <div className="introduction-text">
+                    <LinkedText text={introduction} />
+                  </div>
+                ) : null}
                 {track.lyrics.trim() || !track.instrumental ? (
                   <>
                     <div className="lyrics-label">Lyrics</div>

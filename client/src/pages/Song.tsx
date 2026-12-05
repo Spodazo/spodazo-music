@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useRoute } from "wouter";
 import IconBack from "../components/IconBack";
+import LinkedText from "../components/LinkedText";
 import { lyricLines } from "@shared/lyrics";
 import {
   isMobilePlayback,
@@ -138,7 +139,7 @@ export default function SongPage() {
           {introduction.length ? (
             <div className="song-share-intro">
               {introduction.map((paragraph, index) => (
-                <p key={index}>{paragraph}</p>
+                <p key={index}><LinkedText text={paragraph} /></p>
               ))}
             </div>
           ) : null}
