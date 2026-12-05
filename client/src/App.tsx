@@ -1,6 +1,6 @@
-import { Component, lazy, Suspense, useEffect, type ReactNode } from "react";
+import { Component, lazy, Suspense, useEffect, useRef, type ReactNode } from "react";
 import { Route, Switch, useLocation } from "wouter";
-import { recordVisit } from "./lib/api";
+import { recordVisit, adminMe } from "./lib/api";
 import AdminPage from "./pages/Admin";
 import AlbumPage from "./pages/Album";
 import HomePage from "./pages/Home";
@@ -56,11 +56,45 @@ function SongRoute() {
 
 export default function App() {
   const [location] = useLocation();
+  const allowImageSave = useRef(false);
 
   useEffect(() => {
     if (!hasPlaylistRecord()) return;
     void syncAdminPlaylists();
   }, []);
+
+  useEffect(() => {
+    const blockImage = (event: Event) => {
+      if (allowImageSave.current) return;
+      const target = event.target;
+      if (target instanceof HTMLImageElement) event.preventDefault();
+    };
+    document.addEventListener("contextmenu", blockImage, true);
+    document.addEventListener("dragstart", blockImage, true);
+    return () => {
+      document.removeEventListener("contextmenu", blockImage, true);
+      document.removeEventListener("dragstart", blockImage, true);
+      document.documentElement.classList.remove("allow-image-save");
+    };
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    void adminMe()
+      .then((me) => {
+        if (cancelled) return;
+        allowImageSave.current = me.admin;
+        document.documentElement.classList.toggle("allow-image-save", me.admin);
+      })
+      .catch(() => {
+        if (cancelled) return;
+        allowImageSave.current = false;
+        document.documentElement.classList.remove("allow-image-save");
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [location]);
 
   useEffect(() => {
     window.dispatchEvent(new Event("spodazo-route"));
