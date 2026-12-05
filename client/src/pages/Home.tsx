@@ -17,6 +17,7 @@ import type { AlbumListItem, PlayerSetup } from "@shared/types";
 import { writeLastPlace } from "../lib/lastPlace";
 import { applyPalette } from "../lib/palette";
 import { isLinkOnlyAlbum, visibleHomeAlbums } from "@shared/privateAlbums";
+import { albumShareUrl, copyText } from "../lib/shareLink";
 
 function useFitOneLine(text: string) {
   const ref = useRef<HTMLParagraphElement>(null);
@@ -74,24 +75,79 @@ function CardImage({
   );
 }
 
+function ShareIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path
+        fill="currentColor"
+        d="M18 16.1a3 3 0 0 0-2.4 1.2l-7.1-4.1a3.1 3.1 0 0 0 0-2.4l7.1-4.1A3 3 0 1 0 15 5a3 3 0 0 0 .1.7L8 9.8a3 3 0 1 0 0 4.4l7.1 4.1a3 3 0 1 0 2.9-2.2Z"
+      />
+    </svg>
+  );
+}
+
 function AlbumCard({ album, priority }: { album: AlbumListItem; priority: boolean }) {
   const coverUrl = album.thumbUrl || album.heroUrl;
+  const credits = (album.artists ? (album.credits || "").replace(/\s*\|\s*Vocals by[\s\S]*$/i, "") : album.credits || "").trim();
+  const [copied, setCopied] = useState(false);
+  const copiedTimer = useRef<number | undefined>(undefined);
+
+  useEffect(() => () => window.clearTimeout(copiedTimer.current), []);
+
+  function shareAlbum(event: { preventDefault(): void; stopPropagation(): void }) {
+    event.preventDefault();
+    event.stopPropagation();
+    const url = albumShareUrl(window.location.origin, album.slug);
+    void copyText(url).then((ok) => {
+      if (!ok) return;
+      setCopied(true);
+      window.clearTimeout(copiedTimer.current);
+      copiedTimer.current = window.setTimeout(() => setCopied(false), 2200);
+    });
+  }
 
   return (
-    <Link href={`/${album.slug}`} className="album-card" onPointerDown={() => prefetchAlbum(album.slug)}>
-      <div className="album-card-art">
-        {coverUrl ? (
-          <CardImage className="album-card-cover" src={coverUrl} alt={album.title} priority={priority} />
-        ) : (
-          <div className="album-card-empty" />
-        )}
+    <div className={`album-card${copied ? " is-sharing" : ""}`}>
+      <Link
+        href={`/${album.slug}`}
+        className="album-card-link"
+        aria-label={album.title}
+        onPointerDown={() => prefetchAlbum(album.slug)}
+      >
+        <div className="album-card-art">
+          {coverUrl ? (
+            <CardImage className="album-card-cover" src={coverUrl} alt="" priority={priority} />
+          ) : (
+            <div className="album-card-empty" />
+          )}
+        </div>
+      </Link>
+      <div className="album-pop">
+        <h2>
+          {album.title}
+          {album.hidden ? (
+            <span className="hidden-badge">{isLinkOnlyAlbum(album) ? "Link only" : "Hidden"}</span>
+          ) : null}
+        </h2>
+        {album.artists ? <p className="album-pop-artists">{album.artists}</p> : null}
+        {credits ? <p className="album-pop-credits">{credits}</p> : null}
+        <p className="album-pop-count">
+          {album.trackCount} {album.trackCount === 1 ? "song" : "songs"}
+        </p>
+        <div className="album-pop-share-wrap">
+          {copied ? (
+            <p className="album-pop-copied" role="status">
+              Album link copied
+            </p>
+          ) : (
+            <button type="button" className="album-pop-share" onClick={shareAlbum}>
+              <ShareIcon />
+              Share
+            </button>
+          )}
+        </div>
       </div>
-      <div className="album-card-body">
-        <h2>{album.title}{album.hidden ? <span className="hidden-badge">{isLinkOnlyAlbum(album) ? "Link only" : "Hidden"}</span> : null}</h2>
-        {album.artists ? <p className="album-card-artists">{album.artists}</p> : null}
-        <p>{album.trackCount} {album.trackCount === 1 ? "song" : "songs"}</p>
-      </div>
-    </Link>
+    </div>
   );
 }
 
