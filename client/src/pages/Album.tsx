@@ -1297,6 +1297,7 @@ export default function AlbumPage() {
               active={active === index}
               isPlaying={active === index && playing}
               repeatOneOn={active === index && repeatOne}
+              infoOpen={modalOpen && active === index}
               coverOn={shownSongId === item.id}
               onShowCover={item.imageUrl ? () => showPortrait("song", item.id) : undefined}
               onWarm={() => warm()}
@@ -1556,6 +1557,7 @@ function TrackRow({
   active,
   isPlaying,
   repeatOneOn,
+  infoOpen,
   coverOn,
   onShowCover,
   onWarm,
@@ -1573,6 +1575,7 @@ function TrackRow({
   active: boolean;
   isPlaying: boolean;
   repeatOneOn: boolean;
+  infoOpen: boolean;
   coverOn?: boolean;
   onShowCover?: () => void;
   onWarm: () => void;
@@ -1645,63 +1648,50 @@ function TrackRow({
         {track.scripture ? <div className="t-subtitle">{track.scripture}</div> : null}
         {track.vocals ? <div className="t-vocals">{track.vocals}</div> : null}
       </div>
-      <div className="t-actions">
-        <AddToPlaylist
-          song={playlistSongFromTrack(
-            { slug: albumSlug, title: albumTitle },
-            durationLabel ? { ...track, durationLabel } : track,
-          )}
-        />
-        <button
-          type="button"
-          className={`t-repeat${repeatOneOn ? " on" : ""}`}
-          title={repeatOneOn ? "Repeat song on — click to turn off" : "Repeat song"}
-          aria-pressed={repeatOneOn}
-          aria-label={repeatOneOn ? `Turn off repeat for ${track.title}` : `Repeat ${track.title}`}
-          onClick={(event) => {
-            event.stopPropagation();
-            onToggleRepeat();
-          }}
-        >
-          <IconRepeatOne />
-        </button>
-        <button
-          type="button"
-          className="t-again"
-          title="Play again"
-          aria-label={`Play ${track.title} again from the beginning`}
-          onClick={(event) => {
-            event.stopPropagation();
-            onPlayAgain();
-          }}
-        >
-          <IconRestart />
-        </button>
-        <button
-          type="button"
-          className={`t-copy${copied ? " on" : ""}`}
-          data-tip={copied ? "Copied" : "Copy link to send this song to your friends.."}
-          aria-label={copied ? `Copied link to ${track.title}` : "Copy link to send this song to your friends.."}
-          onClick={copyLink}
-        >
-          {copied ? "Copied" : <IconLink />}
-        </button>
-      </div>
-      <span className="t-dur">{durationLabel || "—"}</span>
-      <div className="t-play-col">
-        <button
-          type="button"
-          className="t-play-icon"
-          title={isPlaying ? "Pause" : "Play"}
-          aria-label={isPlaying ? `Pause ${track.title}` : `Play ${track.title}`}
-          onClick={(event) => {
-            event.stopPropagation();
-            onPlayPause();
-          }}
-        >
-          {isPlaying ? <IconPause /> : <IconPlay />}
-        </button>
-        {isPlaying ? (
+      <div className="t-actions-col">
+        <div className="t-actions">
+          <AddToPlaylist
+            song={playlistSongFromTrack(
+              { slug: albumSlug, title: albumTitle },
+              durationLabel ? { ...track, durationLabel } : track,
+            )}
+          />
+          <button
+            type="button"
+            className={`t-repeat${repeatOneOn ? " on" : ""}`}
+            title={repeatOneOn ? "Repeat song on — click to turn off" : "Repeat song"}
+            aria-pressed={repeatOneOn}
+            aria-label={repeatOneOn ? `Turn off repeat for ${track.title}` : `Repeat ${track.title}`}
+            onClick={(event) => {
+              event.stopPropagation();
+              onToggleRepeat();
+            }}
+          >
+            <IconRepeatOne />
+          </button>
+          <button
+            type="button"
+            className="t-again"
+            title="Play again"
+            aria-label={`Play ${track.title} again from the beginning`}
+            onClick={(event) => {
+              event.stopPropagation();
+              onPlayAgain();
+            }}
+          >
+            <IconRestart />
+          </button>
+          <button
+            type="button"
+            className={`t-copy${copied ? " on" : ""}`}
+            data-tip={copied ? "Copied" : "Copy link to send this song to your friends.."}
+            aria-label={copied ? `Copied link to ${track.title}` : "Copy link to send this song to your friends.."}
+            onClick={copyLink}
+          >
+            {copied ? "Copied" : <IconLink />}
+          </button>
+        </div>
+        {infoOpen ? null : (
           <button
             type="button"
             className="t-lyrics"
@@ -1712,8 +1702,21 @@ function TrackRow({
           >
             Lyrics and info...
           </button>
-        ) : null}
+        )}
       </div>
+      <span className="t-dur">{durationLabel || "—"}</span>
+      <button
+        type="button"
+        className="t-play-icon"
+        title={isPlaying ? "Pause" : "Play"}
+        aria-label={isPlaying ? `Pause ${track.title}` : `Play ${track.title}`}
+        onClick={(event) => {
+          event.stopPropagation();
+          onPlayPause();
+        }}
+      >
+        {isPlaying ? <IconPause /> : <IconPlay />}
+      </button>
     </div>
   );
 }
