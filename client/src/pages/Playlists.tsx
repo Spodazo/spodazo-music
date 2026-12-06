@@ -335,10 +335,9 @@ function PlaylistDetail({ id, embedded = false, onClose }: { id: string; embedde
     setInfoIndex(index);
     const cached = readCachedAlbum(song.albumSlug)?.tracks.find((track) => track.id === song.trackId) || null;
     setInfoTrack(cached);
-    if (cached) return;
     void prefetchAlbum(song.albumSlug)
       .then((album) => {
-        setInfoTrack(album.tracks.find((track) => track.id === song.trackId) || null);
+        setInfoTrack(album.tracks.find((track) => track.id === song.trackId) || cached);
       })
       .catch(() => undefined);
   }
@@ -768,9 +767,7 @@ function PlaylistInfo({
                 ))}
               </div>
             </>
-          ) : (
-            <p className="playlist-empty">Lyrics are not available for this song yet.</p>
-          )}
+          ) : null}
         </div>
       </div>
     </div>
