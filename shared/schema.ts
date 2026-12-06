@@ -40,6 +40,7 @@ export const playerSetup = pgTable("player_setup", {
   favicon: text("favicon").notNull().default(""),
   footerImage: text("footer_image").notNull().default(""),
   collectionColor: text("collection_color").notNull().default("ink"),
+  playlistColor: text("playlist_color").notNull().default("forest"),
   updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow(),
 });
 

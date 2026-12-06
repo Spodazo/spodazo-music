@@ -73,6 +73,7 @@ export type PlayerSetup = {
   footerImage: string;
   footerImageUrl: string;
   collectionColor: string;
+  playlistColor: string;
 };
 
 export type Curator = {

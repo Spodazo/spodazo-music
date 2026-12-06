@@ -1236,7 +1236,7 @@ button.t-play-icon {
   padding: 0;
   border: 0;
   background: none;
-  color: var(--muted);
+  color: #f7f1e4;
   font-family: Inter, sans-serif;
   font-size: 0.74rem;
   font-weight: 400;
@@ -1245,7 +1245,7 @@ button.t-play-icon {
   white-space: nowrap;
   cursor: pointer;
 }
-.t-lyrics:hover { color: var(--text); }
+.t-lyrics:hover { color: #fff; }
 
 .site-footer {
   padding: 16px 32px 14px;
@@ -3171,7 +3171,7 @@ button.t-play-icon {
   color: var(--text);
 }
 .playlist-index-main {
-  width: min(560px, 100%);
+  width: min(980px, 100%);
   text-align: left;
 }
 .playlist-index h1 {
@@ -3212,23 +3212,57 @@ button.t-play-icon {
   flex-direction: column;
   gap: 8px;
 }
-.playlist-index-list a {
+.playlist-index-list a,
+.playlist-index-toggle {
   display: flex;
   justify-content: space-between;
   gap: 12px;
   align-items: center;
+  width: 100%;
   padding: 14px 16px;
   text-decoration: none;
   background: var(--card);
   border: 1px solid var(--border);
   border-radius: 10px;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
 }
-.playlist-index-list a span:last-child {
+.playlist-index-list li.open > .playlist-index-toggle {
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+.playlist-index-name,
+.playlist-name-form input {
+  color: #fff;
+}
+.playlist-index-list a span:last-child,
+.playlist-index-toggle span:last-child {
   color: var(--muted);
   font-size: 0.8rem;
   flex: none;
 }
-.playlist-layout .track-panel { border-left: 0; }
+.layout.playlist-embedded {
+  height: auto;
+  min-height: 0;
+  overflow: visible;
+  background: transparent;
+}
+.playlist-embedded .track-panel {
+  height: auto;
+  overflow: visible;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-top: 0;
+  border-radius: 0 0 10px 10px;
+}
+.playlist-embedded .tracks {
+  overflow: visible;
+  flex: none;
+}
+.playlist-embedded .album-head-nav { display: none; }
+.playlist-embedded .album-head { padding: 12px 16px 0; }
 .playlist-panel .album-hero {
   flex-wrap: wrap;
   align-items: flex-start;
@@ -3243,6 +3277,7 @@ button.t-play-icon {
   border-bottom: 1px solid transparent;
   border-radius: 0;
   background: transparent;
+  color: #fff;
   font-family: "Playfair Display", serif;
   font-size: 1.7rem;
 }
@@ -3264,6 +3299,19 @@ button.t-play-icon {
 }
 .playlist-text-btn.danger { color: #e7b4b4; }
 .playlist-panel .track-row { cursor: pointer; }
+.playlist-info-cover {
+  width: clamp(160px, 55%, 220px);
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: 14px;
+  box-shadow: 0 0 0 1px var(--gold), var(--cover-shadow);
+}
+.playlist-info-body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 0 24px 28px;
+}
   flex: 1 0 100%;
   display: flex;
   flex-direction: column;

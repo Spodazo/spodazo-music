@@ -1301,7 +1301,7 @@ export default function AlbumPage() {
               coverOn={shownSongId === item.id}
               onShowCover={item.imageUrl ? () => showPortrait("song", item.id) : undefined}
               onWarm={() => warm()}
-              onOpen={() => openAt(index, true)}
+              onOpen={() => openAt(index, false)}
               onPlayPause={() => {
                 if (active === index && currentUrlRef.current) {
                   showPlayingCover();

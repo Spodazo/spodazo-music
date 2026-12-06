@@ -72,6 +72,9 @@ test("normalizePlayerSetup fills blank fields from the site defaults", () => {
   assert.equal(normalizePlayerSetup({}).collectionColor, DEFAULT_PALETTE_ID);
   assert.equal(normalizePlayerSetup({ collectionColor: "navy" }).collectionColor, "navy");
   assert.equal(normalizePlayerSetup({ collectionColor: "nope" }).collectionColor, DEFAULT_PALETTE_ID);
+  assert.equal(normalizePlayerSetup({}).playlistColor, "forest");
+  assert.equal(normalizePlayerSetup({ playlistColor: "navy" }).playlistColor, "navy");
+  assert.equal(normalizePlayerSetup({ playlistColor: "nope" }).playlistColor, DEFAULT_PALETTE_ID);
 });
 
 test("normalizeCurator trims fields and publicCurator hides the password hash", () => {

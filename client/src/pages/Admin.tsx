@@ -562,7 +562,7 @@ export default function AdminPage() {
       <section className="card player-setup-card">
         <div>
           <h2>Player Setup</h2>
-          <p className="hint">Collection cover, logo, favicon, app name, theme, credits, and copyright on the public player.</p>
+          <p className="hint">Collection cover, logo, favicon, app name, theme, credits, copyright, and the playlist page color on the public player.</p>
         </div>
         <button type="button" onClick={() => setSetupOpen(true)}>
           Edit
@@ -1118,6 +1118,7 @@ function PlayerSetupForm({
 }) {
   const [error, setError] = useState("");
   const [color, setColor] = useState(setup.collectionColor);
+  const [playlistColor, setPlaylistColor] = useState(setup.playlistColor || "forest");
   return (
     <form
       onSubmit={async (event) => {
@@ -1157,6 +1158,15 @@ function PlayerSetupForm({
         value={color}
         onChange={(id) => {
           setColor(id);
+          applyPalette(id);
+        }}
+      />
+      <ColorField
+        label="Playlist Color"
+        name="playlistColor"
+        value={playlistColor}
+        onChange={(id) => {
+          setPlaylistColor(id);
           applyPalette(id);
         }}
       />

@@ -21,11 +21,14 @@ import {
 } from "../lib/audioCache";
 import { adminMe, fetchAlbums } from "../lib/api";
 import { prefetchAlbum, readCachedAlbum } from "../lib/albumCache";
-import { loadHomeAlbums, readCachedAlbums } from "../lib/homeCache";
+import { loadHomeAlbums, loadHomeSetup, readCachedAlbums, readCachedSetup } from "../lib/homeCache";
+import { applyPalette } from "../lib/palette";
 import { parseDurationLabel } from "../lib/listeningTime";
 import { imageIsHot, LIST_THUMB_WIDTH, revealLoadedImage, withImageWidth } from "../lib/images";
 import { indexAfterTrackEnd } from "../lib/playQueue";
 import { copyText, songShareUrl } from "../lib/shareLink";
+import LinkedText from "../components/LinkedText";
+import { lyricLines } from "@shared/lyrics";
 import {
   addPlaylistSong,
   albumsForPlaylistPicker,
@@ -41,7 +44,7 @@ import {
   type UserPlaylist,
 } from "../lib/playlists";
 import { syncAdminPlaylists } from "../lib/playlistSync";
-import type { AlbumListItem, PublicAlbum } from "@shared/types";
+import type { AlbumListItem, PublicAlbum, PublicTrack } from "@shared/types";
 
 const VOLUME = 0.85;
 
@@ -68,17 +71,30 @@ function refreshFromCache(songs: PlaylistSongRef[]): PlaylistSongRef[] {
 
 export default function PlaylistsPage() {
   const [, params] = useRoute("/playlists/:id");
-  if (params?.id) return <PlaylistDetail key={params.id} id={params.id} />;
-  return <PlaylistIndex />;
+  return <PlaylistIndex initialOpenId={params?.id || null} />;
 }
 
-function PlaylistIndex() {
+function PlaylistIndex({ initialOpenId }: { initialOpenId: string | null }) {
+  const [, navigate] = useLocation();
   const [playlists, setPlaylists] = useState<UserPlaylist[]>(() => readPlaylists());
   const [name, setName] = useState("");
   const [error, setError] = useState("");
   const [onAccount, setOnAccount] = useState(false);
+  const [openId, setOpenId] = useState<string | null>(initialOpenId);
 
   useEffect(() => subscribePlaylists(() => setPlaylists(readPlaylists())), []);
+
+  useEffect(() => {
+    setOpenId(initialOpenId);
+  }, [initialOpenId]);
+
+  useEffect(() => {
+    const cached = readCachedSetup();
+    applyPalette(cached?.playlistColor || "forest");
+    void loadHomeSetup()
+      .then((setup) => applyPalette(setup.playlistColor || "forest"))
+      .catch(() => undefined);
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -135,14 +151,34 @@ function PlaylistIndex() {
         {error ? <p className="error">{error}</p> : null}
         {playlists.length ? (
           <ul className="playlist-index-list">
-            {playlists.map((playlist) => (
-              <li key={playlist.id}>
-                <Link href={`/playlists/${playlist.id}`}>
-                  <span>{playlist.name}</span>
-                  <span>{playlist.songs.length} {playlist.songs.length === 1 ? "song" : "songs"}</span>
-                </Link>
-              </li>
-            ))}
+            {playlists.map((playlist) => {
+              const open = openId === playlist.id;
+              return (
+                <li key={playlist.id} className={open ? "open" : ""}>
+                  <button
+                    type="button"
+                    className="playlist-index-toggle"
+                    aria-expanded={open}
+                    onClick={() => {
+                      const next = open ? null : playlist.id;
+                      setOpenId(next);
+                      if (!next && window.location.pathname.startsWith("/playlists/")) navigate("/playlists");
+                    }}
+                  >
+                    <span className="playlist-index-name">{playlist.name}</span>
+                    <span>{playlist.songs.length} {playlist.songs.length === 1 ? "song" : "songs"}</span>
+                  </button>
+                  {open ? (
+                    <PlaylistDetail
+                      key={playlist.id}
+                      id={playlist.id}
+                      embedded
+                      onClose={() => setOpenId(null)}
+                    />
+                  ) : null}
+                </li>
+              );
+            })}
           </ul>
         ) : (
           <p className="playlist-device-note">Create a playlist, then add songs from any album.</p>
@@ -152,7 +188,7 @@ function PlaylistIndex() {
   );
 }
 
-function PlaylistDetail({ id }: { id: string }) {
+function PlaylistDetail({ id, embedded = false, onClose }: { id: string; embedded?: boolean; onClose?: () => void }) {
   const [, navigate] = useLocation();
   const [playlist, setPlaylist] = useState<UserPlaylist | null>(() => readPlaylists().find((item) => item.id === id) || null);
   const [name, setName] = useState(playlist?.name || "");
@@ -167,6 +203,8 @@ function PlaylistDetail({ id }: { id: string }) {
   const [repeatOne, setRepeatOne] = useState(false);
   const [phoneRestartNote, setPhoneRestartNote] = useState(false);
   const [playError, setPlayError] = useState("");
+  const [infoIndex, setInfoIndex] = useState<number | null>(null);
+  const [infoTrack, setInfoTrack] = useState<PublicTrack | null>(null);
   const [audioGen, setAudioGen] = useState(0);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const songsRef = useRef<PlaylistSongRef[]>(playlist?.songs || []);
@@ -289,6 +327,20 @@ function PlaylistDetail({ id }: { id: string }) {
         setPlayError("This song could not be played.");
         markPhonePlayFailed();
       });
+  }
+
+  function openInfo(index: number) {
+    const song = songsRef.current[index];
+    if (!song) return;
+    setInfoIndex(index);
+    const cached = readCachedAlbum(song.albumSlug)?.tracks.find((track) => track.id === song.trackId) || null;
+    setInfoTrack(cached);
+    if (cached) return;
+    void prefetchAlbum(song.albumSlug)
+      .then((album) => {
+        setInfoTrack(album.tracks.find((track) => track.id === song.trackId) || null);
+      })
+      .catch(() => undefined);
   }
 
   function togglePlayAll() {
@@ -510,7 +562,7 @@ function PlaylistDetail({ id }: { id: string }) {
   const songs = playlist.songs;
 
   return (
-    <div className="layout playlist-layout">
+    <div className={`layout playlist-layout${embedded ? " playlist-embedded" : ""}`}>
       <audio
         key={`${id}-${audioGen}`}
         ref={audioRef}
@@ -582,6 +634,7 @@ function PlaylistDetail({ id }: { id: string }) {
                 className="playlist-text-btn danger"
                 onClick={() => {
                   deletePlaylist(id);
+                  onClose?.();
                   navigate("/playlists");
                 }}
               >
@@ -645,6 +698,8 @@ function PlaylistDetail({ id }: { id: string }) {
               }}
               onToggleRepeat={() => toggleRepeatOne(index)}
               onPlayAgain={() => playAgain(index)}
+              infoOpen={infoIndex === index}
+              onOpenInfo={() => openInfo(index)}
               onRemove={() => onRemove(song.trackId)}
             />
           ))}
@@ -653,6 +708,71 @@ function PlaylistDetail({ id }: { id: string }) {
           ) : null}
         </div>
       </section>
+      {infoIndex !== null && songs[infoIndex] ? (
+        <PlaylistInfo
+          song={songs[infoIndex]}
+          track={infoTrack}
+          onClose={() => {
+            setInfoIndex(null);
+            setInfoTrack(null);
+          }}
+        />
+      ) : null}
+    </div>
+  );
+}
+
+function PlaylistInfo({
+  song,
+  track,
+  onClose,
+}: {
+  song: PlaylistSongRef;
+  track: PublicTrack | null;
+  onClose: () => void;
+}) {
+  const introduction = (track?.introduction || "").replace(/^\s*Introduction\s*\r?\n+/i, "").trim();
+  const lyrics = track?.lyrics || "";
+  const lines = lyricLines(lyrics);
+  return (
+    <div className="modal open" role="dialog" aria-label={`Lyrics and info for ${song.title}`}>
+      <div className="modal-card">
+        <div className="modal-head">
+          <button type="button" className="albums-back" onClick={onClose} aria-label="Back to songs">
+            <IconBack />
+            Songs
+          </button>
+          {song.imageUrl ? (
+            <img className="playlist-info-cover" src={withImageWidth(song.imageUrl, LIST_THUMB_WIDTH)} alt="" />
+          ) : null}
+          <div className="m-title">{song.title}</div>
+          {song.scripture ? <div className="m-subtitle">{song.scripture}</div> : null}
+          {track?.vocals ? <div className="m-vocals">{track.vocals}</div> : null}
+          <div className="t-subtitle">{song.albumTitle}</div>
+        </div>
+        <div className="playlist-info-body">
+          {introduction ? (
+            <div className="introduction-text">
+              <LinkedText text={introduction} />
+            </div>
+          ) : null}
+          {lyrics.trim() ? (
+            <>
+              <div className="lyrics-label">Lyrics</div>
+              <div className="lyrics-text">
+                {lines.map((line, index) => (
+                  <span key={index}>
+                    {index > 0 ? "\n" : null}
+                    {line.heading ? <strong className="lyrics-heading">{line.text}</strong> : line.text}
+                  </span>
+                ))}
+              </div>
+            </>
+          ) : (
+            <p className="playlist-empty">Lyrics are not available for this song yet.</p>
+          )}
+        </div>
+      </div>
     </div>
   );
 }
@@ -668,6 +788,8 @@ function PlaylistRow({
   onPlayPause,
   onToggleRepeat,
   onPlayAgain,
+  infoOpen,
+  onOpenInfo,
   onRemove,
 }: {
   song: PlaylistSongRef;
@@ -680,6 +802,8 @@ function PlaylistRow({
   onPlayPause: () => void;
   onToggleRepeat: () => void;
   onPlayAgain: () => void;
+  infoOpen: boolean;
+  onOpenInfo: () => void;
   onRemove: () => void;
 }) {
   const [copied, setCopied] = useState(false);
@@ -723,52 +847,66 @@ function PlaylistRow({
         <div className="t-subtitle">{song.albumTitle}</div>
         {song.scripture ? <div className="t-subtitle">{song.scripture}</div> : null}
       </div>
-      <div className="t-actions">
-        <button
-          type="button"
-          className={`t-repeat${repeatOneOn ? " on" : ""}`}
-          title={repeatOneOn ? "Repeat song on — click to turn off" : "Repeat song"}
-          aria-pressed={repeatOneOn}
-          aria-label={repeatOneOn ? `Turn off repeat for ${song.title}` : `Repeat ${song.title}`}
-          onClick={(event) => {
-            event.stopPropagation();
-            onToggleRepeat();
-          }}
-        >
-          <IconRepeatOne />
-        </button>
-        <button
-          type="button"
-          className="t-again"
-          title="Play again"
-          aria-label={`Play ${song.title} again from the beginning`}
-          onClick={(event) => {
-            event.stopPropagation();
-            onPlayAgain();
-          }}
-        >
-          <IconRestart />
-        </button>
-        <button
-          type="button"
-          className={`t-copy${copied ? " on" : ""}`}
-          data-tip={copied ? "Copied" : "Copy link to send this song to your friends.."}
-          aria-label={copied ? `Copied link to ${song.title}` : "Copy link to send this song to your friends.."}
-          onClick={copyLink}
-        >
-          {copied ? "Copied" : <IconLink />}
-        </button>
-        <button
-          type="button"
-          className="playlist-text-btn"
-          onPointerDown={(event) => event.stopPropagation()}
-          onClick={(event) => {
-            event.stopPropagation();
-            onRemove();
-          }}
-        >
-          Remove
-        </button>
+      <div className="t-actions-col">
+        <div className="t-actions">
+          <button
+            type="button"
+            className={`t-repeat${repeatOneOn ? " on" : ""}`}
+            title={repeatOneOn ? "Repeat song on — click to turn off" : "Repeat song"}
+            aria-pressed={repeatOneOn}
+            aria-label={repeatOneOn ? `Turn off repeat for ${song.title}` : `Repeat ${song.title}`}
+            onClick={(event) => {
+              event.stopPropagation();
+              onToggleRepeat();
+            }}
+          >
+            <IconRepeatOne />
+          </button>
+          <button
+            type="button"
+            className="t-again"
+            title="Play again"
+            aria-label={`Play ${song.title} again from the beginning`}
+            onClick={(event) => {
+              event.stopPropagation();
+              onPlayAgain();
+            }}
+          >
+            <IconRestart />
+          </button>
+          <button
+            type="button"
+            className={`t-copy${copied ? " on" : ""}`}
+            data-tip={copied ? "Copied" : "Copy link to send this song to your friends.."}
+            aria-label={copied ? `Copied link to ${song.title}` : "Copy link to send this song to your friends.."}
+            onClick={copyLink}
+          >
+            {copied ? "Copied" : <IconLink />}
+          </button>
+          <button
+            type="button"
+            className="playlist-text-btn"
+            onPointerDown={(event) => event.stopPropagation()}
+            onClick={(event) => {
+              event.stopPropagation();
+              onRemove();
+            }}
+          >
+            Remove
+          </button>
+        </div>
+        {infoOpen ? null : (
+          <button
+            type="button"
+            className="t-lyrics"
+            onClick={(event) => {
+              event.stopPropagation();
+              onOpenInfo();
+            }}
+          >
+            Lyrics and info...
+          </button>
+        )}
       </div>
       <span className="t-dur">{song.durationLabel || "—"}</span>
       <button

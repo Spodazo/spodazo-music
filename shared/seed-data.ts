@@ -47,6 +47,7 @@ export const DEFAULT_PLAYER_SETUP: PlayerSetup = {
   footerImage: "",
   footerImageUrl: "",
   collectionColor: DEFAULT_PALETTE_ID,
+  playlistColor: "forest",
 };
 
 export const DEFAULT_CURATOR: CuratorRecord = {
@@ -98,6 +99,7 @@ export function normalizePlayerSetup(raw?: Partial<PlayerSetup> | null): PlayerS
     footerImage: raw?.footerImage?.trim() || "",
     footerImageUrl: "",
     collectionColor: normalizePaletteId(raw?.collectionColor),
+    playlistColor: normalizePaletteId(raw?.playlistColor || "forest"),
   };
 }
 

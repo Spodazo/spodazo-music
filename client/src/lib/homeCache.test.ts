@@ -80,6 +80,7 @@ function setup(partial: Partial<PlayerSetup> = {}): PlayerSetup {
     footerImage: "",
     footerImageUrl: "",
     collectionColor: "navy",
+    playlistColor: "forest",
     ...partial,
   };
 }

@@ -136,6 +136,7 @@ function playerSetupRecord(setup: PlayerSetup) {
     favicon: setup.favicon,
     footerImage: setup.footerImage,
     collectionColor: setup.collectionColor,
+    playlistColor: setup.playlistColor,
   };
 }
 
@@ -594,6 +595,7 @@ export class PostgresMusicStore implements MusicStore {
     await this.db.execute(sql`ALTER TABLE player_setup ADD COLUMN IF NOT EXISTS logo TEXT NOT NULL DEFAULT ''`);
     await this.db.execute(sql`ALTER TABLE player_setup ADD COLUMN IF NOT EXISTS favicon TEXT NOT NULL DEFAULT ''`);
     await this.db.execute(sql`ALTER TABLE player_setup ADD COLUMN IF NOT EXISTS footer_image TEXT NOT NULL DEFAULT ''`);
+    await this.db.execute(sql`ALTER TABLE player_setup ADD COLUMN IF NOT EXISTS playlist_color TEXT NOT NULL DEFAULT 'forest'`);
     await this.db.execute(sql`
       CREATE TABLE IF NOT EXISTS curator (
         id TEXT PRIMARY KEY,

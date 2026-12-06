@@ -132,6 +132,9 @@ test("JSON store seeds Echoes and supports album/track admin writes", async () =
   assert.equal((await store.getPlayerSetup()).appName, "New Player");
   const withColor = await store.updatePlayerSetup({ collectionColor: "navy" });
   assert.equal(withColor.collectionColor, "navy");
+  const withPlaylistColor = await store.updatePlayerSetup({ playlistColor: "plum" });
+  assert.equal(withPlaylistColor.playlistColor, "plum");
+  assert.equal((await store.getPlayerSetup()).playlistColor, "plum");
   const withCover = await store.updatePlayerSetup({ collectionCover: "Collection.webp" });
   assert.equal(withCover.collectionCover, "Collection.webp");
   assert.match(withCover.collectionCoverUrl, /Collection\.webp/);
