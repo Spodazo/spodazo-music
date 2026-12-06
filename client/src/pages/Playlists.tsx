@@ -26,6 +26,7 @@ import { applyPalette } from "../lib/palette";
 import { parseDurationLabel } from "../lib/listeningTime";
 import { imageIsHot, LIST_THUMB_WIDTH, revealLoadedImage, withImageWidth } from "../lib/images";
 import { indexAfterTrackEnd } from "../lib/playQueue";
+import { songInfoLink } from "../lib/songInfoLink";
 import { copyText, songShareUrl } from "../lib/shareLink";
 import LinkedText from "../components/LinkedText";
 import { lyricLines } from "@shared/lyrics";
@@ -205,6 +206,7 @@ function PlaylistDetail({ id, embedded = false, onClose }: { id: string; embedde
   const [playError, setPlayError] = useState("");
   const [infoIndex, setInfoIndex] = useState<number | null>(null);
   const [infoTrack, setInfoTrack] = useState<PublicTrack | null>(null);
+  const [introByTrack, setIntroByTrack] = useState<Record<string, string>>({});
   const [audioGen, setAudioGen] = useState(0);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const songsRef = useRef<PlaylistSongRef[]>(playlist?.songs || []);
@@ -269,6 +271,11 @@ function PlaylistDetail({ id, embedded = false, onClose }: { id: string; embedde
     void Promise.all(slugs.map((slug) => prefetchAlbum(slug).catch(() => null))).then((albums) => {
       if (cancelled) return;
       const bySlug = new Map(albums.filter((album): album is PublicAlbum => Boolean(album)).map((album) => [album.slug, album]));
+      const intros: Record<string, string> = {};
+      for (const album of bySlug.values()) {
+        for (const track of album.tracks) intros[track.id] = track.introduction || "";
+      }
+      setIntroByTrack(intros);
       const refreshed = songsRef.current.map((song) => {
         const album = bySlug.get(song.albumSlug);
         const track = album?.tracks.find((item) => item.id === song.trackId);
@@ -698,6 +705,7 @@ function PlaylistDetail({ id, embedded = false, onClose }: { id: string; embedde
               onToggleRepeat={() => toggleRepeatOne(index)}
               onPlayAgain={() => playAgain(index)}
               infoOpen={infoIndex === index}
+              infoLabel={songInfoLink(song.instrumental, introByTrack[song.trackId] || "")}
               onOpenInfo={() => openInfo(index)}
               onRemove={() => onRemove(song.trackId)}
             />
@@ -786,6 +794,7 @@ function PlaylistRow({
   onToggleRepeat,
   onPlayAgain,
   infoOpen,
+  infoLabel,
   onOpenInfo,
   onRemove,
 }: {
@@ -800,6 +809,7 @@ function PlaylistRow({
   onToggleRepeat: () => void;
   onPlayAgain: () => void;
   infoOpen: boolean;
+  infoLabel: string | null;
   onOpenInfo: () => void;
   onRemove: () => void;
 }) {
@@ -892,7 +902,7 @@ function PlaylistRow({
             Remove
           </button>
         </div>
-        {infoOpen ? null : (
+        {infoOpen || !infoLabel ? null : (
           <button
             type="button"
             className="t-lyrics"
@@ -901,7 +911,7 @@ function PlaylistRow({
               onOpenInfo();
             }}
           >
-            Lyrics and info...
+            {infoLabel}
           </button>
         )}
       </div>

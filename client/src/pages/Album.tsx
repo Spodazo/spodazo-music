@@ -41,6 +41,7 @@ import { imageIsHot, LIST_THUMB_WIDTH, revealLoadedImage, withImageWidth } from 
 import { applyPalette } from "../lib/palette";
 import { playlistSongFromTrack } from "../lib/playlists";
 import { indexAfterTrackEnd } from "../lib/playQueue";
+import { songInfoLink } from "../lib/songInfoLink";
 
 function formatTime(seconds: number): string {
   if (!Number.isFinite(seconds) || seconds < 0) return "0:00";
@@ -1586,6 +1587,7 @@ function TrackRow({
 }) {
   const [copied, setCopied] = useState(false);
   const thumbSrc = track.imageUrl ? withImageWidth(track.imageUrl, LIST_THUMB_WIDTH) : "";
+  const infoLabel = songInfoLink(Boolean(track.instrumental), track.introduction);
 
   async function copyLink(event: MouseEvent<HTMLButtonElement>) {
     event.stopPropagation();
@@ -1691,7 +1693,7 @@ function TrackRow({
             {copied ? "Copied" : <IconLink />}
           </button>
         </div>
-        {infoOpen ? null : (
+        {infoOpen || !infoLabel ? null : (
           <button
             type="button"
             className="t-lyrics"
@@ -1700,7 +1702,7 @@ function TrackRow({
               onOpen();
             }}
           >
-            Lyrics and info...
+            {infoLabel}
           </button>
         )}
       </div>
