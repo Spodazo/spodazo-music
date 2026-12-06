@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import type { PublicAlbum } from "@shared/types";
 import {
   addPlaylistSong,
   albumsForPlaylistPicker,
+  applyCatalogToPlaylists,
   createPlaylist,
   deletePlaylist,
   MAX_PLAYLIST_SONGS,
@@ -125,6 +127,49 @@ test("hidden albums are offered only to an admin", () => {
   ];
   assert.deepEqual(albumsForPlaylistPicker(albums, false).map((album) => album.title), ["Echoes"]);
   assert.deepEqual(albumsForPlaylistPicker(albums, true).map((album) => album.title), ["Echoes", "Temp Music"]);
+});
+
+test("album edits replace the playlist copy and a removed song leaves the playlist", () => {
+  const stored = song("echoes-1", "echoes", "Old name");
+  stored.scripture = "Job 1";
+  const kept = song("vision-1", "vision", "Kept");
+  const playlist = { id: "sunday", name: "Sunday", updatedAt: 5, songs: [stored, kept] };
+  const album = {
+    slug: "echoes",
+    title: "Echoes of Storms",
+    tracks: [{
+      id: "echoes-1",
+      title: "New name",
+      scripture: "Job 5",
+      instrumental: true,
+      imageUrl: "/media/images/cover.webp",
+      audioUrl: "/media/audio/echoes-1/play?v=2",
+      durationLabel: "4:00",
+    }],
+  } as PublicAlbum;
+  const albums = new Map<string, PublicAlbum | "missing">([
+    ["echoes", album],
+  ]);
+  const next = applyCatalogToPlaylists([playlist], albums);
+  assert.equal(next[0].songs.length, 2);
+  assert.equal(next[0].songs[0].title, "New name");
+  assert.equal(next[0].songs[0].scripture, "Job 5");
+  assert.equal(next[0].songs[0].albumTitle, "Echoes of Storms");
+  assert.equal(next[0].songs[0].instrumental, true);
+  assert.equal(next[0].songs[0].audioUrl, "/media/audio/echoes-1/play?v=2");
+  assert.equal(next[0].songs[1].title, "Kept");
+  assert.ok(next[0].updatedAt > playlist.updatedAt);
+
+  const removed = applyCatalogToPlaylists(next, new Map([["echoes", { ...album, tracks: [] } as PublicAlbum]]));
+  assert.deepEqual(removed[0].songs.map((item) => item.trackId), ["vision-1"]);
+
+  const gone = applyCatalogToPlaylists(removed, new Map([["vision", "missing"]]));
+  assert.equal(gone[0].songs.length, 0);
+
+  const source = [playlist];
+  const offline = applyCatalogToPlaylists(source, new Map());
+  assert.equal(offline, source);
+  assert.equal(offline[0].songs[0].title, "Old name");
 });
 
 test("a playlist stops accepting songs once it is full", () => {

@@ -29,7 +29,7 @@ export default function AddToPlaylist({ song }: { song: PlaylistSongRef }) {
     const refresh = () => setPlaylists(readPlaylists());
     refresh();
     void syncAdminPlaylists().then((list) => {
-      if (list) setPlaylists(list);
+      if (list) setPlaylists(readPlaylists());
     });
     return subscribePlaylists(refresh);
   }, [open]);

@@ -4,6 +4,7 @@ import { recordVisit, adminMe } from "./lib/api";
 import AdminPage from "./pages/Admin";
 import AlbumPage from "./pages/Album";
 import HomePage from "./pages/Home";
+import { CATALOG_REFRESH_EVENT } from "./lib/appUpdate";
 import { syncAdminPlaylists } from "./lib/playlistSync";
 import { hasPlaylistRecord } from "./lib/playlists";
 
@@ -59,8 +60,13 @@ export default function App() {
   const allowImageSave = useRef(false);
 
   useEffect(() => {
-    if (!hasPlaylistRecord()) return;
-    void syncAdminPlaylists();
+    const refreshPlaylists = () => {
+      if (!hasPlaylistRecord()) return;
+      void syncAdminPlaylists();
+    };
+    refreshPlaylists();
+    window.addEventListener(CATALOG_REFRESH_EVENT, refreshPlaylists);
+    return () => window.removeEventListener(CATALOG_REFRESH_EVENT, refreshPlaylists);
   }, []);
 
   useEffect(() => {

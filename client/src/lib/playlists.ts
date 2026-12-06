@@ -21,6 +21,10 @@ export { mergePlaylists, sanitizePlaylists } from "@shared/playlists";
 
 export const PLAYLISTS_KEY = "spodazo-playlists-v1";
 export const PLAYLISTS_CHANGED_EVENT = "spodazo-playlists-changed";
+/** Albums were refetched. Song copies may be unchanged while lyrics or an introduction changed. */
+export const PLAYLIST_CATALOG_EVENT = "spodazo-playlist-catalog";
+
+export type CatalogAlbum = PublicAlbum | "missing";
 
 export type PlaylistResult = { playlist: UserPlaylist } | { error: string };
 
@@ -53,6 +57,58 @@ function newId(): string {
 
 export function albumsForPlaylistPicker<T extends { hidden?: boolean }>(albums: T[], admin: boolean): T[] {
   return admin ? albums : albums.filter((album) => !album.hidden);
+}
+
+export function samePlaylistSong(left: PlaylistSongRef, right: PlaylistSongRef): boolean {
+  return left.trackId === right.trackId
+    && left.albumSlug === right.albumSlug
+    && left.title === right.title
+    && left.albumTitle === right.albumTitle
+    && left.scripture === right.scripture
+    && left.instrumental === right.instrumental
+    && left.imageUrl === right.imageUrl
+    && left.audioUrl === right.audioUrl
+    && left.durationLabel === right.durationLabel;
+}
+
+/**
+ * Rewrite playlist copies from the live albums.
+ * A song whose album loaded but no longer contains that track is dropped.
+ * A slug that was not looked up is left as it is. "missing" means the album is gone.
+ */
+export function applyCatalogToPlaylists(
+  records: UserPlaylist[],
+  albums: ReadonlyMap<string, CatalogAlbum>,
+): UserPlaylist[] {
+  let changed = false;
+  const next = records.map((playlist) => {
+    if (playlist.deleted) return playlist;
+    const songs: PlaylistSongRef[] = [];
+    let songsChanged = false;
+    for (const song of playlist.songs) {
+      const album = albums.get(song.albumSlug);
+      if (album === undefined) {
+        songs.push(song);
+        continue;
+      }
+      if (album === "missing") {
+        songsChanged = true;
+        continue;
+      }
+      const track = album.tracks.find((item) => item.id === song.trackId);
+      if (!track) {
+        songsChanged = true;
+        continue;
+      }
+      const fresh = playlistSongFromTrack(album, track);
+      if (!samePlaylistSong(song, fresh)) songsChanged = true;
+      songs.push(fresh);
+    }
+    if (!songsChanged) return playlist;
+    changed = true;
+    return { ...playlist, songs, updatedAt: Date.now() };
+  });
+  return changed ? next : records;
 }
 
 export function playlistSongFromTrack(

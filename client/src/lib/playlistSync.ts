@@ -1,17 +1,20 @@
 import { adminMe } from "./api";
+import { refreshAlbum } from "./albumCache";
 import {
+  applyCatalogToPlaylists,
   mergePlaylists,
+  PLAYLIST_CATALOG_EVENT,
   readPlaylistRecords,
   readPlaylists,
   sanitizePlaylists,
   setPlaylistWriteHook,
   writePlaylistRecords,
+  type CatalogAlbum,
   type UserPlaylist,
 } from "./playlists";
 
 let adminState: Promise<boolean> | null = null;
 let pushTimer = 0;
-let syncing: Promise<UserPlaylist[] | null> | null = null;
 
 function loggedIn(): Promise<boolean> {
   if (!adminState) {
@@ -70,31 +73,70 @@ async function pushAdminPlaylists() {
   }
 }
 
-async function syncNow(): Promise<UserPlaylist[] | null> {
-  if (!(await loggedIn())) return null;
-  setPlaylistWriteHook(schedulePush);
-  try {
-    const remote = await loadAccountPlaylists();
-    if (!remote) return null;
-    const merged = mergePlaylists(readPlaylistRecords(), remote);
-    let next = merged;
-    if (JSON.stringify(merged) !== JSON.stringify(remote)) {
-      const saved = await saveAccountPlaylists(merged);
-      if (saved) next = saved;
+function albumSlugs(records: UserPlaylist[]): string[] {
+  return [...new Set(records.flatMap((playlist) => playlist.deleted ? [] : playlist.songs.map((song) => song.albumSlug)))];
+}
+
+async function loadCatalogAlbums(slugs: string[]): Promise<Map<string, CatalogAlbum>> {
+  const albums = new Map<string, CatalogAlbum>();
+  await Promise.all(slugs.map(async (slug) => {
+    try {
+      albums.set(slug, await refreshAlbum(slug));
+    } catch (err) {
+      if (err instanceof Error && /not found/i.test(err.message)) albums.set(slug, "missing");
     }
-    if (JSON.stringify(next) !== JSON.stringify(readPlaylistRecords())) writePlaylistRecords(next);
-    return readPlaylists();
+  }));
+  return albums;
+}
+
+function noteCatalogReady() {
+  try {
+    window.dispatchEvent(new Event(PLAYLIST_CATALOG_EVENT));
   } catch {
-    return null;
+    /* tests without a window */
   }
 }
 
+async function syncNow(): Promise<UserPlaylist[] | null> {
+  const admin = await loggedIn();
+  if (admin) setPlaylistWriteHook(schedulePush);
+  let remote: UserPlaylist[] | null = null;
+  if (admin) {
+    try {
+      remote = await loadAccountPlaylists();
+    } catch {
+      remote = null;
+    }
+  }
+  const current = readPlaylistRecords();
+  const merged = remote ? mergePlaylists(current, remote) : current;
+  let albums = new Map<string, CatalogAlbum>();
+  try {
+    albums = await loadCatalogAlbums(albumSlugs(merged));
+  } catch {
+    albums = new Map();
+  }
+  const latest = readPlaylistRecords();
+  const base = remote ? mergePlaylists(latest, remote) : latest;
+  const reconciled = applyCatalogToPlaylists(base, albums);
+  if (JSON.stringify(reconciled) !== JSON.stringify(latest)) writePlaylistRecords(reconciled);
+  if (albums.size) noteCatalogReady();
+  if (admin && remote && JSON.stringify(readPlaylistRecords()) !== JSON.stringify(remote)) {
+    try {
+      const saved = await saveAccountPlaylists(readPlaylistRecords());
+      if (saved && JSON.stringify(saved) !== JSON.stringify(readPlaylistRecords())) writePlaylistRecords(saved);
+    } catch {
+      /* keep the local copy and try again on the next edit */
+    }
+  }
+  return admin ? readPlaylists() : null;
+}
+
+let playlistSyncTail: Promise<unknown> = Promise.resolve();
+
 /** Pull the logged-in account's playlists and upload anything saved only on this device. */
 export function syncAdminPlaylists(): Promise<UserPlaylist[] | null> {
-  if (!syncing) {
-    syncing = syncNow().finally(() => {
-      syncing = null;
-    });
-  }
-  return syncing;
+  const run = playlistSyncTail.then(() => syncNow());
+  playlistSyncTail = run.then(() => undefined, () => undefined);
+  return run;
 }

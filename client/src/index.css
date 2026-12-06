@@ -3174,6 +3174,12 @@ button.t-play-icon {
   width: min(980px, 100%);
   text-align: left;
 }
+@media (min-width: 601px) {
+  html.playlist-player-open .playlist-index {
+    padding-right: min(480px, 58vw);
+    box-sizing: border-box;
+  }
+}
 .playlist-index h1 {
   margin: 0 0 8px;
   font-family: "Playfair Display", serif;

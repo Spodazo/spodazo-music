@@ -1,4 +1,5 @@
 import type { AlbumListItem, Curator, PlayerSetup, PublicAlbum, Track } from "@shared/types";
+import { applyCatalogRefresh } from "./appUpdate";
 
 const NO_STORE: RequestInit = {
   cache: "no-store",
@@ -11,6 +12,16 @@ async function parse<T>(res: Response): Promise<T> {
     throw new Error(body.error || res.statusText);
   }
   return res.json() as Promise<T>;
+}
+
+function noteCatalogChange(): void {
+  if (typeof window === "undefined") return;
+  applyCatalogRefresh();
+}
+
+function saved<T>(value: T): T {
+  noteCatalogChange();
+  return value;
 }
 
 export function fetchPlayerSetup(): Promise<PlayerSetup> {
@@ -115,9 +126,9 @@ export function createAlbum(form: FormData): Promise<PublicAlbum> {
 }
 
 export function updateAlbum(id: string, form: FormData): Promise<PublicAlbum> {
-  return fetch(`/api/admin/albums/${encodeURIComponent(id)}`, { method: "PATCH", body: form }).then((res) =>
-    parse<PublicAlbum>(res),
-  );
+  return fetch(`/api/admin/albums/${encodeURIComponent(id)}`, { method: "PATCH", body: form })
+    .then((res) => parse<PublicAlbum>(res))
+    .then(saved);
 }
 
 export function setAlbumHidden(id: string, hidden: boolean): Promise<PublicAlbum> {
@@ -131,7 +142,9 @@ export function setAlbumHidden(id: string, hidden: boolean): Promise<PublicAlbum
 export function deleteAlbum(id: string): Promise<void> {
   return fetch(`/api/admin/albums/${encodeURIComponent(id)}`, { method: "DELETE" })
     .then((res) => parse(res))
-    .then(() => undefined);
+    .then(() => {
+      noteCatalogChange();
+    });
 }
 
 export function createTrack(albumId: string, form: FormData): Promise<Track> {
@@ -151,15 +164,17 @@ export function trackFileUrl(id: string): string {
 }
 
 export function updateTrack(id: string, form: FormData): Promise<Track> {
-  return fetch(`/api/admin/tracks/${encodeURIComponent(id)}`, { method: "PATCH", body: form }).then((res) =>
-    parse<Track>(res),
-  );
+  return fetch(`/api/admin/tracks/${encodeURIComponent(id)}`, { method: "PATCH", body: form })
+    .then((res) => parse<Track>(res))
+    .then(saved);
 }
 
 export function deleteTrack(id: string): Promise<void> {
   return fetch(`/api/admin/tracks/${encodeURIComponent(id)}`, { method: "DELETE" })
     .then((res) => parse(res))
-    .then(() => undefined);
+    .then(() => {
+      noteCatalogChange();
+    });
 }
 
 export function setTrackArchived(id: string, archived: boolean): Promise<Track> {
@@ -167,7 +182,9 @@ export function setTrackArchived(id: string, archived: boolean): Promise<Track> 
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ archived }),
-  }).then((res) => parse<Track>(res));
+  })
+    .then((res) => parse<Track>(res))
+    .then(saved);
 }
 
 export function moveTracks(
@@ -178,7 +195,9 @@ export function moveTracks(
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ trackIds, ...destination }),
-  }).then((res) => parse<{ albumId: string; albumSlug: string; albumTitle: string }>(res));
+  })
+    .then((res) => parse<{ albumId: string; albumSlug: string; albumTitle: string }>(res))
+    .then(saved);
 }
 
 export function reorderTracks(albumId: string, trackIds: string[]): Promise<Track[]> {

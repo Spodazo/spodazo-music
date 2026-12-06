@@ -36,10 +36,11 @@ import {
   createPlaylist,
   deletePlaylist,
   playlistSongFromTrack,
+  PLAYLIST_CATALOG_EVENT,
+  PLAYLISTS_CHANGED_EVENT,
   readPlaylists,
   removePlaylistSong,
   renamePlaylist,
-  replacePlaylistSongs,
   subscribePlaylists,
   type PlaylistSongRef,
   type UserPlaylist,
@@ -48,27 +49,6 @@ import { syncAdminPlaylists } from "../lib/playlistSync";
 import type { AlbumListItem, PublicAlbum, PublicTrack } from "@shared/types";
 
 const VOLUME = 0.85;
-
-function sameSongList(left: PlaylistSongRef[], right: PlaylistSongRef[]): boolean {
-  if (left.length !== right.length) return false;
-  return left.every((song, index) => {
-    const other = right[index];
-    return song.trackId === other.trackId
-      && song.audioUrl === other.audioUrl
-      && song.imageUrl === other.imageUrl
-      && song.title === other.title
-      && song.durationLabel === other.durationLabel;
-  });
-}
-
-function refreshFromCache(songs: PlaylistSongRef[]): PlaylistSongRef[] {
-  return songs.map((song) => {
-    const album = readCachedAlbum(song.albumSlug);
-    const track = album?.tracks.find((item) => item.id === song.trackId);
-    if (!album || !track) return song;
-    return playlistSongFromTrack(album, track);
-  });
-}
 
 export default function PlaylistsPage() {
   const [, params] = useRoute("/playlists/:id");
@@ -103,7 +83,7 @@ function PlaylistIndex({ initialOpenId }: { initialOpenId: string | null }) {
       void syncAdminPlaylists().then((list) => {
         if (cancelled || !list) return;
         setOnAccount(true);
-        setPlaylists(list);
+        setPlaylists(readPlaylists());
       });
     };
     pull();
@@ -218,10 +198,80 @@ function PlaylistDetail({ id, embedded = false, onClose }: { id: string; embedde
   const rerouteRef = useRef<{ time: number; playing: boolean; keepAudible?: boolean } | null>(null);
   const stopRouteSettleRef = useRef<(() => void) | null>(null);
   const wakeRef = useRef<WakeLockSentinel | null>(null);
+  const volumeRef = useRef(VOLUME);
+  const playlistRef = useRef<UserPlaylist | null>(playlist);
+  const infoIndexRef = useRef<number | null>(null);
 
   useEffect(() => {
+    if (infoIndex === null) return;
+    document.documentElement.classList.add("playlist-player-open");
+    return () => document.documentElement.classList.remove("playlist-player-open");
+  }, [infoIndex]);
+
+  useEffect(() => {
+    playlistRef.current = playlist;
     songsRef.current = playlist?.songs || [];
+    const intros: Record<string, string> = {};
+    for (const song of playlist?.songs || []) {
+      const track = readCachedAlbum(song.albumSlug)?.tracks.find((item) => item.id === song.trackId);
+      if (track) intros[song.trackId] = track.introduction || "";
+    }
+    setIntroByTrack(intros);
   }, [playlist]);
+
+  useEffect(() => {
+    infoIndexRef.current = infoIndex;
+  }, [infoIndex]);
+
+  useEffect(() => {
+    const adopt = () => {
+      const next = readPlaylists().find((item) => item.id === id) || null;
+      const previous = playlistRef.current;
+      const activeId = activeRef.current !== null ? previous?.songs[activeRef.current]?.trackId : null;
+      const infoId = infoIndexRef.current !== null ? previous?.songs[infoIndexRef.current]?.trackId : null;
+      songsRef.current = next?.songs || [];
+      playlistRef.current = next;
+      setPlaylist(next);
+      if (next && previous && next.name !== previous.name) setName(next.name);
+      if (!next) return;
+      if (activeId) {
+        const index = next.songs.findIndex((song) => song.trackId === activeId);
+        if (index < 0) {
+          wantPlayingRef.current = false;
+          currentUrlRef.current = "";
+          audioRef.current?.pause();
+          setActive(null);
+          setPlaying(false);
+          setCurrentTime(0);
+        } else if (index !== activeRef.current) {
+          setActive(index);
+        }
+      }
+      if (infoId) {
+        const index = next.songs.findIndex((song) => song.trackId === infoId);
+        if (index < 0) {
+          setInfoIndex(null);
+          setInfoTrack(null);
+        } else {
+          setInfoIndex(index);
+          const track = readCachedAlbum(next.songs[index].albumSlug)?.tracks.find((item) => item.id === infoId) || null;
+          setInfoTrack(track);
+        }
+      }
+      const intros: Record<string, string> = {};
+      for (const song of next.songs) {
+        const track = readCachedAlbum(song.albumSlug)?.tracks.find((item) => item.id === song.trackId);
+        if (track) intros[song.trackId] = track.introduction || "";
+      }
+      setIntroByTrack(intros);
+    };
+    window.addEventListener(PLAYLISTS_CHANGED_EVENT, adopt);
+    window.addEventListener(PLAYLIST_CATALOG_EVENT, adopt);
+    return () => {
+      window.removeEventListener(PLAYLISTS_CHANGED_EVENT, adopt);
+      window.removeEventListener(PLAYLIST_CATALOG_EVENT, adopt);
+    };
+  }, [id]);
 
   useEffect(() => {
     let cancelled = false;
@@ -229,10 +279,6 @@ function PlaylistDetail({ id, embedded = false, onClose }: { id: string; embedde
       void syncAdminPlaylists().then((list) => {
         if (cancelled || !list) return;
         setOnAccount(true);
-        const next = list.find((item) => item.id === id);
-        if (!next) return;
-        setPlaylist(next);
-        setName(next.name);
       });
     };
     pull();
@@ -258,38 +304,6 @@ function PlaylistDetail({ id, embedded = false, onClose }: { id: string; embedde
     repeatOneRef.current = repeatOne;
     if (audioRef.current) audioRef.current.loop = repeatOne;
   }, [repeatOne, audioGen]);
-
-  useEffect(() => {
-    let cancelled = false;
-    const merged = refreshFromCache(songsRef.current);
-    if (!sameSongList(merged, songsRef.current)) {
-      songsRef.current = merged;
-      const next = replacePlaylistSongs(id, merged);
-      if (next && !cancelled) setPlaylist(next);
-    }
-    const slugs = [...new Set(songsRef.current.map((song) => song.albumSlug))];
-    void Promise.all(slugs.map((slug) => prefetchAlbum(slug).catch(() => null))).then((albums) => {
-      if (cancelled) return;
-      const bySlug = new Map(albums.filter((album): album is PublicAlbum => Boolean(album)).map((album) => [album.slug, album]));
-      const intros: Record<string, string> = {};
-      for (const album of bySlug.values()) {
-        for (const track of album.tracks) intros[track.id] = track.introduction || "";
-      }
-      setIntroByTrack(intros);
-      const refreshed = songsRef.current.map((song) => {
-        const album = bySlug.get(song.albumSlug);
-        const track = album?.tracks.find((item) => item.id === song.trackId);
-        if (!album || !track) return song;
-        return playlistSongFromTrack(album, track);
-      });
-      if (sameSongList(refreshed, songsRef.current)) return;
-      const next = replacePlaylistSongs(id, refreshed);
-      if (next) setPlaylist(next);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [id]);
 
   function markPhonePlayFailed() {
     if (!isMobilePlayback()) return;
@@ -323,7 +337,7 @@ function PlaylistDetail({ id, embedded = false, onClose }: { id: string; embedde
     setPhoneRestartNote(false);
     wantPlayingRef.current = true;
     const force = Boolean(audio.src) && (pipelineIsDead(audio) || !sameSong(audio, song.audioUrl));
-    void playSong(audio, song.audioUrl, 0, force, VOLUME, keepAudible)
+    void playSong(audio, song.audioUrl, 0, force, volumeRef.current, keepAudible)
       .then(() => {
         setPlaying(true);
         window.setTimeout(() => void acquireWake(), 400);
@@ -347,6 +361,24 @@ function PlaylistDetail({ id, embedded = false, onClose }: { id: string; embedde
         setInfoTrack(album.tracks.find((track) => track.id === song.trackId) || cached);
       })
       .catch(() => undefined);
+  }
+
+  function playInfo() {
+    if (infoIndex === null) return;
+    if (active === infoIndex && currentUrlRef.current) {
+      togglePlay();
+      return;
+    }
+    playAt(infoIndex, false);
+  }
+
+  function moveInfo(delta: number) {
+    const count = songsRef.current.length;
+    if (!count || infoIndex === null) return;
+    const next = (infoIndex + delta + count) % count;
+    const keepPlaying = playing && active === infoIndex;
+    openInfo(next);
+    if (keepPlaying) playAt(next, true);
   }
 
   function togglePlayAll() {
@@ -400,9 +432,9 @@ function PlaylistDetail({ id, embedded = false, onClose }: { id: string; embedde
     wantPlayingRef.current = true;
     const fromStart = resumeTime < 0.2;
     const play = fromStart
-      ? playSong(audio, url, 0, pipelineIsDead(audio), VOLUME, false)
+      ? playSong(audio, url, 0, pipelineIsDead(audio), volumeRef.current, false)
       : pipelineIsDead(audio)
-        ? playSong(audio, url, resumeTime, true, VOLUME)
+        ? playSong(audio, url, resumeTime, true, volumeRef.current)
         : audio.play().then(() => undefined);
     void play.then(() => {
       setPlaying(true);
@@ -429,7 +461,7 @@ function PlaylistDetail({ id, embedded = false, onClose }: { id: string; embedde
       const audio = audioRef.current;
       const url = currentUrlRef.current;
       if (wantPlayingRef.current && audio && url) {
-        restoreMobileOutput(audio, VOLUME);
+        restoreMobileOutput(audio, volumeRef.current);
         if (audio.paused) {
           void audio.play().then(() => setPlaying(true)).catch(() => undefined);
         }
@@ -441,12 +473,12 @@ function PlaylistDetail({ id, embedded = false, onClose }: { id: string; embedde
       (snapshot) => {
         rebuildAudioAfterRouteChange(snapshot.time, snapshot.playing || wantPlayingRef.current);
       },
-      () => VOLUME,
+      () => volumeRef.current,
     );
     const stopGuard = startBackgroundPlaybackGuard(
       () => audioRef.current,
       () => wantPlayingRef.current,
-      () => VOLUME,
+      () => volumeRef.current,
     );
     return () => {
       document.removeEventListener("visibilitychange", onVisibility);
@@ -476,9 +508,9 @@ function PlaylistDetail({ id, embedded = false, onClose }: { id: string; embedde
       return;
     }
     wantPlayingRef.current = true;
-    void playSong(audio, url, pending.time, true, VOLUME, pending.keepAudible)
+    void playSong(audio, url, pending.time, true, volumeRef.current, pending.keepAudible)
       .then(() => {
-        restoreMobileOutput(audio, VOLUME);
+        restoreMobileOutput(audio, volumeRef.current);
         setPlaying(true);
         void acquireWake();
         if (pending.keepAudible) {
@@ -486,7 +518,7 @@ function PlaylistDetail({ id, embedded = false, onClose }: { id: string; embedde
           stopRouteSettleRef.current = settleRoutePlayback(
             () => audioRef.current,
             () => wantPlayingRef.current,
-            () => VOLUME,
+            () => volumeRef.current,
           );
         }
       })
@@ -523,6 +555,11 @@ function PlaylistDetail({ id, embedded = false, onClose }: { id: string; embedde
     if (!audio || !duration) return;
     const rect = event.currentTarget.getBoundingClientRect();
     audio.currentTime = ((event.clientX - rect.left) / rect.width) * duration;
+  }
+
+  function setVolume(volume: number) {
+    volumeRef.current = volume;
+    restoreMobileOutput(audioRef.current, volume);
   }
 
   function onRemove(trackId: string) {
@@ -568,7 +605,7 @@ function PlaylistDetail({ id, embedded = false, onClose }: { id: string; embedde
   const songs = playlist.songs;
 
   return (
-    <div className={`layout playlist-layout${embedded ? " playlist-embedded" : ""}`}>
+    <div className={`layout playlist-layout${embedded ? " playlist-embedded" : ""}${infoIndex !== null ? " player-open" : ""}`}>
       <audio
         key={`${id}-${audioGen}`}
         ref={audioRef}
@@ -719,10 +756,25 @@ function PlaylistDetail({ id, embedded = false, onClose }: { id: string; embedde
         <PlaylistInfo
           song={songs[infoIndex]}
           track={infoTrack}
+          playing={playing && active === infoIndex}
+          currentTime={active === infoIndex ? currentTime : 0}
+          duration={active === infoIndex ? duration : 0}
+          repeatOne={repeatOne && active === infoIndex}
           onClose={() => {
             setInfoIndex(null);
             setInfoTrack(null);
           }}
+          onTogglePlay={playInfo}
+          onPrev={() => moveInfo(-1)}
+          onNext={() => moveInfo(1)}
+          introduction={infoTrack?.introduction || introByTrack[songs[infoIndex].trackId] || ""}
+          onRestart={() => playAgain(infoIndex)}
+          onToggleRepeat={() => toggleRepeatOne(infoIndex)}
+          onSeek={(event) => {
+            if (active !== infoIndex) return;
+            seek(event);
+          }}
+          onVolume={setVolume}
         />
       ) : null}
     </div>
@@ -732,50 +784,145 @@ function PlaylistDetail({ id, embedded = false, onClose }: { id: string; embedde
 function PlaylistInfo({
   song,
   track,
+  playing,
+  currentTime,
+  duration,
+  repeatOne,
   onClose,
+  onTogglePlay,
+  onPrev,
+  onNext,
+  introduction: introductionText,
+  onRestart,
+  onToggleRepeat,
+  onSeek,
+  onVolume,
 }: {
   song: PlaylistSongRef;
   track: PublicTrack | null;
+  playing: boolean;
+  currentTime: number;
+  duration: number;
+  repeatOne: boolean;
+  introduction: string;
   onClose: () => void;
+  onTogglePlay: () => void;
+  onPrev: () => void;
+  onNext: () => void;
+  onRestart: () => void;
+  onToggleRepeat: () => void;
+  onSeek: (event: MouseEvent<HTMLDivElement>) => void;
+  onVolume: (volume: number) => void;
 }) {
-  const introduction = (track?.introduction || "").replace(/^\s*Introduction\s*\r?\n+/i, "").trim();
-  const lyrics = track?.lyrics || "";
+  const introduction = introductionText.replace(/^\s*Introduction\s*\r?\n+/i, "").trim();
+  const lyrics = track?.instrumental ? "" : track?.lyrics || "";
   const lines = lyricLines(lyrics);
+  const cover = track?.imageUrl || song.imageUrl;
   return (
     <div className="modal open" role="dialog" aria-label={`Lyrics and info for ${song.title}`}>
       <div className="modal-card">
         <div className="modal-head">
-          <button type="button" className="albums-back" onClick={onClose} aria-label="Back to songs">
+          <div className="m-art">
+            {cover ? (
+              <div className="m-cover">
+                <img className="m-cover-layer" src={withImageWidth(cover, LIST_THUMB_WIDTH)} alt="" />
+              </div>
+            ) : (
+              <div className="m-cover">
+                <span className="cover-sizer" aria-hidden="true" />
+              </div>
+            )}
+          </div>
+          <button type="button" className="albums-back songs-back" onClick={onClose} aria-label="Back to songs">
             <IconBack />
             Songs
           </button>
-          {song.imageUrl ? (
-            <img className="playlist-info-cover" src={withImageWidth(song.imageUrl, LIST_THUMB_WIDTH)} alt="" />
-          ) : null}
-          <div className="m-title">{song.title}</div>
-          {song.scripture ? <div className="m-subtitle">{song.scripture}</div> : null}
-          {track?.vocals ? <div className="m-vocals">{track.vocals}</div> : null}
-          <div className="t-subtitle">{song.albumTitle}</div>
         </div>
-        <div className="playlist-info-body">
-          {introduction ? (
-            <div className="introduction-text">
-              <LinkedText text={introduction} />
+        <div className="transport">
+          <div className="progress-wrap">
+            <span className="time">{formatTime(currentTime)}</span>
+            <div className="prog-bar" onClick={onSeek}>
+              <div className="prog-fill" style={{ width: duration ? `${(currentTime / duration) * 100}%` : "0%" }} />
             </div>
-          ) : null}
-          {lyrics.trim() ? (
-            <>
-              <div className="lyrics-label">Lyrics</div>
-              <div className="lyrics-text">
-                {lines.map((line, index) => (
-                  <span key={index}>
-                    {index > 0 ? "\n" : null}
-                    {line.heading ? <strong className="lyrics-heading">{line.text}</strong> : line.text}
-                  </span>
-                ))}
+            <span className="time">{formatTime(duration)}</span>
+          </div>
+          <div className="controls">
+            <button className="ctrl" onClick={onRestart} title="Back to beginning" aria-label="Back to beginning">
+              <IconRestart />
+            </button>
+            <button className="ctrl" onClick={onPrev} title="Previous" aria-label="Previous">
+              <IconPrev />
+            </button>
+            <button className="btn-play-modal" onClick={onTogglePlay} title="Play / Pause" aria-label={playing ? "Pause" : "Play"}>
+              {playing ? <IconPause /> : <IconPlay />}
+            </button>
+            <button className="ctrl" onClick={onNext} title="Next" aria-label="Next">
+              <IconNext />
+            </button>
+            <button
+              className={`ctrl repeat-one${repeatOne ? " on" : ""}`}
+              onClick={onToggleRepeat}
+              title={repeatOne ? "Repeat song on — click to turn off" : "Repeat song"}
+              aria-pressed={repeatOne}
+              aria-label="Repeat song"
+            >
+              <IconRepeatOne />
+            </button>
+          </div>
+        </div>
+        {isMobilePlayback() ? null : (
+          <div className="vol-wrap">
+            <IconVolume />
+            <input
+              className="vol-slider"
+              type="range"
+              min="0"
+              max="1"
+              step="0.02"
+              defaultValue="0.85"
+              aria-label="Volume"
+              onPointerDown={(event) => event.stopPropagation()}
+              onInput={(event) => {
+                const volume = Number(event.currentTarget.value);
+                if (!Number.isFinite(volume)) return;
+                onVolume(volume);
+              }}
+            />
+          </div>
+        )}
+        <div className="m-meta">
+          <div className="m-title-row">
+            <div className="m-title-stack">
+              <div className="m-title">{song.title}</div>
+              {song.scripture ? <div className="m-subtitle">{song.scripture}</div> : null}
+              {track?.vocals ? <div className="m-vocals">{track.vocals}</div> : null}
+            </div>
+            <button className="btn-close" onClick={onClose} title="Close" aria-label="Close">
+              <IconClose />
+            </button>
+          </div>
+        </div>
+        <div className="lyrics-dock">
+          <div className="lyrics-section lyrics-static">
+            {introduction ? (
+              <div className="introduction-text">
+                <LinkedText text={introduction} />
               </div>
-            </>
-          ) : null}
+            ) : null}
+            {lyrics.trim() ? (
+              <>
+                <div className="lyrics-label">Lyrics</div>
+                <div className="lyrics-text">
+                  {lines.map((line, index) => (
+                    <span key={index}>
+                      {index > 0 ? "\n" : null}
+                      {line.heading ? <strong className="lyrics-heading">{line.text}</strong> : line.text}
+                    </span>
+                  ))}
+                </div>
+              </>
+            ) : null}
+          </div>
         </div>
       </div>
     </div>
@@ -1053,6 +1200,30 @@ function IconRestart() {
     <svg viewBox="0 0 24 24" aria-hidden="true">
       <path d="M12 5V1L7 6l5 5V7c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6H4c0 4.42 3.58 8 8 8s8-3.58 8-8-3.58-8-8-8z" />
     </svg>
+  );
+}
+
+function IconPrev() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6h2v12H6zm3.5 6 8.5 6V6z" /></svg>
+  );
+}
+
+function IconNext() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18l8.5-6L6 6v12zm2-8.14L11.03 12 8 14.14V9.86zM16 6h2v12h-2z" /></svg>
+  );
+}
+
+function IconClose() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z" /></svg>
+  );
+}
+
+function IconVolume() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02z" /></svg>
   );
 }
 
