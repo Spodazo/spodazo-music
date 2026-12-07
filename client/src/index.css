@@ -1352,6 +1352,10 @@ button.t-play-icon {
   .modal-head {
     display: none;
   }
+  .playlist-modal .modal-head,
+  .playlist-modal .m-art {
+    display: flex;
+  }
   .layout.player-open .portrait-panel.has-bg .portrait-bg {
     object-position: left center;
   }

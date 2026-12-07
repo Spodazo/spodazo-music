@@ -830,7 +830,7 @@ function PlaylistInfo({
   const lines = lyricLines(lyrics);
   const cover = track?.imageUrl || song.imageUrl;
   return (
-    <div className="modal open" role="dialog" aria-label={`Lyrics and info for ${song.title}`}>
+    <div className="modal open playlist-modal" role="dialog" aria-label={`Lyrics and info for ${song.title}`}>
       <div className="modal-card">
         <div className="modal-head">
           <div className="m-art">
