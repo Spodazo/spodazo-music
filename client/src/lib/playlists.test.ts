@@ -160,10 +160,54 @@ test("album edits replace the playlist copy and a removed song leaves the playli
   assert.equal(next[0].songs[1].title, "Kept");
   assert.ok(next[0].updatedAt > playlist.updatedAt);
 
-  const removed = applyCatalogToPlaylists(next, new Map([["echoes", { ...album, tracks: [] } as PublicAlbum]]));
+  const stillThere = applyCatalogToPlaylists(next, new Map([["echoes", { ...album, tracks: [] } as PublicAlbum]]));
+  assert.equal(stillThere[0].songs[0].trackId, "echoes-1");
+
+  const visionAlbum = {
+    slug: "vision",
+    title: "Vision",
+    tracks: [{
+      id: "vision-1",
+      title: "Kept",
+      scripture: "",
+      instrumental: false,
+      imageUrl: "/media/images/cover.webp",
+      audioUrl: "/media/audio/vision-1/play?v=1",
+      durationLabel: "3:10",
+    }],
+  } as PublicAlbum;
+  const removed = applyCatalogToPlaylists(
+    next,
+    new Map([["echoes", { ...album, tracks: [] } as PublicAlbum]]),
+    new Map([[visionAlbum.tracks[0].id, { album: visionAlbum, track: visionAlbum.tracks[0] }]]),
+  );
   assert.deepEqual(removed[0].songs.map((item) => item.trackId), ["vision-1"]);
 
-  const gone = applyCatalogToPlaylists(removed, new Map([["vision", "missing"]]));
+  const afterMissingAlbum = applyCatalogToPlaylists(removed, new Map([["vision", "missing"]]));
+  assert.equal(afterMissingAlbum[0].songs[0].trackId, "vision-1");
+
+  const movedAlbum = {
+    slug: "restored",
+    title: "Restored",
+    tracks: [{
+      id: "vision-1",
+      title: "Friend of Sinners",
+      scripture: "Luke 7",
+      instrumental: true,
+      imageUrl: "/media/images/cover.webp",
+      audioUrl: "/media/audio/vision-1/play?v=3",
+      durationLabel: "3:10",
+    }],
+  } as PublicAlbum;
+  const moved = applyCatalogToPlaylists(
+    removed,
+    new Map([["vision", "missing"]]),
+    new Map([[movedAlbum.tracks[0].id, { album: movedAlbum, track: movedAlbum.tracks[0] }]]),
+  );
+  assert.equal(moved[0].songs[0].albumSlug, "restored");
+  assert.equal(moved[0].songs[0].title, "Friend of Sinners");
+
+  const gone = applyCatalogToPlaylists(removed, new Map([["vision", "missing"]]), new Map());
   assert.equal(gone[0].songs.length, 0);
 
   const source = [playlist];

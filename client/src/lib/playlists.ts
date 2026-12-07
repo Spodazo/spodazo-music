@@ -71,14 +71,18 @@ export function samePlaylistSong(left: PlaylistSongRef, right: PlaylistSongRef):
     && left.durationLabel === right.durationLabel;
 }
 
+export type LocatedTrack = { album: PublicAlbum; track: PublicTrack };
+
 /**
  * Rewrite playlist copies from the live albums.
- * A song whose album loaded but no longer contains that track is dropped.
- * A slug that was not looked up is left as it is. "missing" means the album is gone.
+ * A song is dropped only when `locatedTracks` was built from the whole catalog
+ * and that track id is not on any album. A renamed or missing album keeps the
+ * song until it is found somewhere else.
  */
 export function applyCatalogToPlaylists(
   records: UserPlaylist[],
   albums: ReadonlyMap<string, CatalogAlbum>,
+  locatedTracks?: ReadonlyMap<string, LocatedTrack>,
 ): UserPlaylist[] {
   let changed = false;
   const next = records.map((playlist) => {
@@ -86,18 +90,12 @@ export function applyCatalogToPlaylists(
     const songs: PlaylistSongRef[] = [];
     let songsChanged = false;
     for (const song of playlist.songs) {
-      const album = albums.get(song.albumSlug);
-      if (album === undefined) {
-        songs.push(song);
-        continue;
-      }
-      if (album === "missing") {
-        songsChanged = true;
-        continue;
-      }
-      const track = album.tracks.find((item) => item.id === song.trackId);
-      if (!track) {
-        songsChanged = true;
+      const located = locatedTracks?.get(song.trackId);
+      const album = located?.album || albums.get(song.albumSlug);
+      const track = located?.track || (album && album !== "missing" ? album.tracks.find((item) => item.id === song.trackId) : undefined);
+      if (!track || !album || album === "missing") {
+        if (locatedTracks && !locatedTracks.has(song.trackId)) songsChanged = true;
+        else songs.push(song);
         continue;
       }
       const fresh = playlistSongFromTrack(album, track);

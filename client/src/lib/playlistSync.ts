@@ -1,4 +1,4 @@
-import { adminMe } from "./api";
+import { adminMe, fetchAlbums } from "./api";
 import { refreshAlbum } from "./albumCache";
 import {
   applyCatalogToPlaylists,
@@ -10,6 +10,7 @@ import {
   setPlaylistWriteHook,
   writePlaylistRecords,
   type CatalogAlbum,
+  type LocatedTrack,
   type UserPlaylist,
 } from "./playlists";
 
@@ -77,16 +78,32 @@ function albumSlugs(records: UserPlaylist[]): string[] {
   return [...new Set(records.flatMap((playlist) => playlist.deleted ? [] : playlist.songs.map((song) => song.albumSlug)))];
 }
 
-async function loadCatalogAlbums(slugs: string[]): Promise<Map<string, CatalogAlbum>> {
+async function loadCatalogAlbums(slugs: string[]): Promise<{ albums: Map<string, CatalogAlbum>; locatedTracks?: Map<string, LocatedTrack> }> {
   const albums = new Map<string, CatalogAlbum>();
-  await Promise.all(slugs.map(async (slug) => {
+  let complete = true;
+  const wanted = new Set(slugs);
+  try {
+    for (const album of await fetchAlbums()) {
+      if (album.slug) wanted.add(album.slug);
+    }
+  } catch {
+    complete = false;
+  }
+  await Promise.all([...wanted].map(async (slug) => {
     try {
       albums.set(slug, await refreshAlbum(slug));
     } catch (err) {
-      if (err instanceof Error && /not found/i.test(err.message)) albums.set(slug, "missing");
+      if (err instanceof Error && /album not found/i.test(err.message)) albums.set(slug, "missing");
+      else complete = false;
     }
   }));
-  return albums;
+  if (!complete) return { albums };
+  const locatedTracks = new Map<string, LocatedTrack>();
+  for (const album of albums.values()) {
+    if (album === "missing") continue;
+    for (const track of album.tracks) locatedTracks.set(track.id, { album, track });
+  }
+  return { albums, locatedTracks };
 }
 
 function noteCatalogReady() {
@@ -111,14 +128,17 @@ async function syncNow(): Promise<UserPlaylist[] | null> {
   const current = readPlaylistRecords();
   const merged = remote ? mergePlaylists(current, remote) : current;
   let albums = new Map<string, CatalogAlbum>();
+  let locatedTracks: Map<string, LocatedTrack> | undefined;
   try {
-    albums = await loadCatalogAlbums(albumSlugs(merged));
+    const loaded = await loadCatalogAlbums(albumSlugs(merged));
+    albums = loaded.albums;
+    locatedTracks = loaded.locatedTracks;
   } catch {
     albums = new Map();
   }
   const latest = readPlaylistRecords();
   const base = remote ? mergePlaylists(latest, remote) : latest;
-  const reconciled = applyCatalogToPlaylists(base, albums);
+  const reconciled = applyCatalogToPlaylists(base, albums, locatedTracks);
   if (JSON.stringify(reconciled) !== JSON.stringify(latest)) writePlaylistRecords(reconciled);
   if (albums.size) noteCatalogReady();
   if (admin && remote && JSON.stringify(readPlaylistRecords()) !== JSON.stringify(remote)) {
