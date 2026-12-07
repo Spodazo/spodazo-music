@@ -849,6 +849,18 @@ function PlaylistInfo({
             Songs
           </button>
         </div>
+        <div className="m-meta">
+          <div className="m-title-row">
+            <div className="m-title-stack">
+              <div className="m-title">{song.title}</div>
+              {song.scripture ? <div className="m-subtitle">{song.scripture}</div> : null}
+              {track?.vocals ? <div className="m-vocals">{track.vocals}</div> : null}
+            </div>
+            <button className="btn-close" onClick={onClose} title="Close" aria-label="Close">
+              <IconClose />
+            </button>
+          </div>
+        </div>
         <div className="transport">
           <div className="progress-wrap">
             <span className="time">{formatTime(currentTime)}</span>
@@ -901,18 +913,6 @@ function PlaylistInfo({
             />
           </div>
         )}
-        <div className="m-meta">
-          <div className="m-title-row">
-            <div className="m-title-stack">
-              <div className="m-title">{song.title}</div>
-              {song.scripture ? <div className="m-subtitle">{song.scripture}</div> : null}
-              {track?.vocals ? <div className="m-vocals">{track.vocals}</div> : null}
-            </div>
-            <button className="btn-close" onClick={onClose} title="Close" aria-label="Close">
-              <IconClose />
-            </button>
-          </div>
-        </div>
         <div className="lyrics-dock">
           <div className="lyrics-section lyrics-static">
             {introduction ? (

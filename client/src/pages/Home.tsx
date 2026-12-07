@@ -12,7 +12,7 @@ import {
   refreshHome,
 } from "../lib/homeCache";
 import { CATALOG_REFRESH_EVENT } from "../lib/appUpdate";
-import { copyrightLines, creditLine, DEFAULT_PLAYER_SETUP } from "@shared/seed-data";
+import { copyrightLines, creditLine, distinctCredits, uniqueCreditLines, DEFAULT_PLAYER_SETUP } from "@shared/seed-data";
 import type { AlbumListItem, PlayerSetup } from "@shared/types";
 import { writeLastPlace } from "../lib/lastPlace";
 import { applyPalette } from "../lib/palette";
@@ -90,7 +90,7 @@ function ShareIcon() {
 
 function AlbumCard({ album, priority }: { album: AlbumListItem; priority: boolean }) {
   const coverUrl = album.thumbUrl || album.heroUrl;
-  const credits = (album.artists ? (album.credits || "").replace(/\s*\|\s*Vocals by[\s\S]*$/i, "") : album.credits || "").trim();
+  const credits = distinctCredits(album.artists, album.credits);
   const [copied, setCopied] = useState(false);
   const copiedTimer = useRef<number | undefined>(undefined);
 
@@ -239,7 +239,7 @@ export default function HomePage() {
             </Suspense>
           </div>
         ) : null}
-        {[...new Set(albums.map((album) => creditLine(album.artists, album.credits)).filter(Boolean))].map((line) => (
+        {uniqueCreditLines(albums.map((album) => creditLine(album.artists, album.credits))).map((line) => (
           <p key={line} className="home-foot-credit">{line}</p>
         ))}
         {!albums.some((album) => creditLine(album.artists, album.credits)) && setup.credits ? (

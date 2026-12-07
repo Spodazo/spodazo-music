@@ -103,12 +103,37 @@ export function normalizePlayerSetup(raw?: Partial<PlayerSetup> | null): PlayerS
   };
 }
 
-export function creditLine(artists?: string, credits?: string): string {
-  const names = (artists || "").trim();
-  let work = (credits || "").trim();
+function tidyCredit(value?: string): string {
+  return (value || "").replace(/\s+/g, " ").trim();
+}
+
+/** Credits text that is not already written in the artists line. */
+export function distinctCredits(artists?: string, credits?: string): string {
+  const names = tidyCredit(artists);
+  let work = tidyCredit(credits);
   if (names) work = work.replace(/\s*\|\s*Vocals by[\s\S]*$/i, "").trim();
-  if (names && work) return `${names} | ${work}`;
+  if (!work) return "";
+  if (names.toLowerCase().includes(work.toLowerCase())) return "";
+  return work;
+}
+
+export function creditLine(artists?: string, credits?: string): string {
+  const names = tidyCredit(artists);
+  const work = distinctCredits(artists, credits);
+  if (names && work) {
+    if (work.toLowerCase().includes(names.toLowerCase())) return work;
+    return `${names} | ${work}`;
+  }
   return names || work;
+}
+
+/** Drop a credit line that is already contained in a longer one. */
+export function uniqueCreditLines(lines: string[]): string[] {
+  const cleaned = [...new Set(lines.map((line) => tidyCredit(line)).filter(Boolean))];
+  return cleaned.filter((line) => {
+    const fold = line.toLowerCase();
+    return !cleaned.some((other) => other.length > line.length && other.toLowerCase().includes(fold));
+  });
 }
 
 export function copyrightLines(text: string): string[] {

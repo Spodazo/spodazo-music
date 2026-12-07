@@ -1413,6 +1413,9 @@ button.t-play-icon {
   flex-shrink: 0;
   padding: 6px 24px 10px;
 }
+.modal-card > .modal-head + .m-meta {
+  padding-top: 22px;
+}
 .m-title-row {
   display: grid;
   grid-template-columns: 44px minmax(0, 1fr) 44px;
@@ -3186,9 +3189,18 @@ button.t-play-icon {
   text-align: left;
 }
 @media (min-width: 601px) {
+  html.playlist-player-open .home,
   html.playlist-player-open .playlist-index {
     padding-right: min(480px, 58vw);
     box-sizing: border-box;
+  }
+  html.playlist-player-open .home-playlist-drop,
+  html.playlist-player-open .playlist-index-main {
+    width: 100%;
+    max-width: none;
+  }
+  html.playlist-player-open .playlist-embedded.player-open {
+    padding-right: 0;
   }
 }
 .playlist-index h1 {

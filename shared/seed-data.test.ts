@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { DEFAULT_PALETTE_ID, normalizePaletteId } from "./palettes";
-import { albumSetupFromPlayer, copyrightLines, creditLine, DEFAULT_CATALOG, DEFAULT_CURATOR, DEFAULT_PLAYER_SETUP, ECHOES_ALBUM, ECHOES_TRACKS, SITE_COPYRIGHT, normalizeCurator, normalizePlayerSetup, publicCurator, refreshedSeedLyrics, seedLyricsForTrack, slugify, titleFromAudioFile, uniqueSlug } from "./seed-data";
+import { albumSetupFromPlayer, copyrightLines, creditLine, DEFAULT_CATALOG, DEFAULT_CURATOR, DEFAULT_PLAYER_SETUP, ECHOES_ALBUM, ECHOES_TRACKS, SITE_COPYRIGHT, normalizeCurator, normalizePlayerSetup, publicCurator, refreshedSeedLyrics, seedLyricsForTrack, slugify, titleFromAudioFile, uniqueCreditLines, uniqueSlug } from "./seed-data";
 
 test("Echoes catalog has twelve unique tracks", () => {
   assert.equal(ECHOES_ALBUM.slug, "echoes");
@@ -99,7 +99,20 @@ test("creditLine keeps artists and credits as separate parts", () => {
     "Brody KInloch with Eden Blue | Music, lyrics and graphics by Spodazo.",
   );
   assert.equal(creditLine("", "Music, lyrics and graphics by Spodazo."), "Music, lyrics and graphics by Spodazo.");
-  assert.equal(creditLine("Brody KInloch with Eden Blue", ""), "Brody KInloch with Eden Blue");
+  assert.equal(
+    creditLine(
+      "Music and lyrics: Brody Kinloch. Production and graphics by Spodazo Music",
+      "Production and graphics by Spodazo Music",
+    ),
+    "Music and lyrics: Brody Kinloch. Production and graphics by Spodazo Music",
+  );
+  assert.deepEqual(
+    uniqueCreditLines([
+      "Ezra Sackket | Music, lyrics and graphics by Spodazo",
+      "Music, lyrics and graphics by Spodazo",
+    ]),
+    ["Ezra Sackket | Music, lyrics and graphics by Spodazo"],
+  );
 });
 
 test("copyrightLines splits the reserved notice onto two lines", () => {
