@@ -836,7 +836,7 @@ function PlaylistInfo({
           <div className="m-art">
             {cover ? (
               <div className="m-cover">
-                <img className="m-cover-layer" src={withImageWidth(cover, LIST_THUMB_WIDTH)} alt="" />
+                <img className="m-cover-layer" src={withImageWidth(cover, 1200)} alt="" />
               </div>
             ) : (
               <div className="m-cover">

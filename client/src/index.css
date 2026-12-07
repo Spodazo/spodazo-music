@@ -1342,8 +1342,19 @@ button.t-play-icon {
   justify-content: center;
   background: #0c151e;
 }
-.m-art.has-bg {
-  width: clamp(200px, 70%, 280px);
+.playlist-modal .modal-head {
+  align-items: stretch;
+  padding: 0;
+  gap: 0;
+}
+.playlist-modal .m-art,
+.playlist-modal .m-cover {
+  width: 100%;
+  max-width: none;
+  border-radius: 0;
+}
+.playlist-modal .m-cover {
+  box-shadow: none;
 }
 @media (min-width: 601px) {
   .modal .m-art {
