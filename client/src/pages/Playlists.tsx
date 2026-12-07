@@ -212,6 +212,7 @@ function PlaylistDetail({ id, embedded = false, onClose }: { id: string; embedde
   const volumeRef = useRef(VOLUME);
   const playlistRef = useRef<UserPlaylist | null>(playlist);
   const infoIndexRef = useRef<number | null>(null);
+  const infoRequestRef = useRef(0);
 
   useEffect(() => {
     if (infoIndex === null) return;
@@ -359,16 +360,21 @@ function PlaylistDetail({ id, embedded = false, onClose }: { id: string; embedde
         setPlayError("This song could not be played.");
         markPhonePlayFailed();
       });
+    if (infoIndexRef.current !== null && infoIndexRef.current !== index) openInfo(index);
   }
 
   function openInfo(index: number) {
     const song = songsRef.current[index];
     if (!song) return;
+    const request = infoRequestRef.current + 1;
+    infoRequestRef.current = request;
     setInfoIndex(index);
+    infoIndexRef.current = index;
     const cached = readCachedAlbum(song.albumSlug)?.tracks.find((track) => track.id === song.trackId) || null;
     setInfoTrack(cached);
     void prefetchAlbum(song.albumSlug)
       .then((album) => {
+        if (infoRequestRef.current !== request) return;
         setInfoTrack(album.tracks.find((track) => track.id === song.trackId) || cached);
       })
       .catch(() => undefined);
@@ -737,11 +743,7 @@ function PlaylistDetail({ id, embedded = false, onClose }: { id: string; embedde
               repeatOneOn={active === index && repeatOne}
               onWarm={warm}
               onOpen={() => {
-                if (active === index && currentUrlRef.current) {
-                  togglePlay();
-                  return;
-                }
-                playAt(index, false);
+                if (infoIndex !== null) openInfo(index);
               }}
               onPlayPause={() => {
                 if (active === index && currentUrlRef.current) {
@@ -828,7 +830,7 @@ function PlaylistInfo({
   const introduction = introductionText.replace(/^\s*Introduction\s*\r?\n+/i, "").trim();
   const lyrics = track?.instrumental ? "" : track?.lyrics || "";
   const lines = lyricLines(lyrics);
-  const cover = track?.imageUrl || song.imageUrl;
+  const cover = (track?.id === song.trackId ? track.imageUrl : "") || song.imageUrl;
   return (
     <div className="modal open playlist-modal" role="dialog" aria-label={`Lyrics and info for ${song.title}`}>
       <div className="modal-card">
@@ -836,7 +838,7 @@ function PlaylistInfo({
           <div className="m-art">
             {cover ? (
               <div className="m-cover">
-                <img className="m-cover-layer" src={withImageWidth(cover, 1200)} alt="" />
+                <img key={song.trackId} className="m-cover-layer" src={withImageWidth(cover, 1200)} alt="" />
               </div>
             ) : (
               <div className="m-cover">

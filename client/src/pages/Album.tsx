@@ -181,6 +181,7 @@ export default function AlbumPage() {
   const [phoneRestartNote, setPhoneRestartNote] = useState(false);
   const [active, setActive] = useState<number | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
+  const [panelIndex, setPanelIndex] = useState<number | null>(null);
   const [playing, setPlaying] = useState(false);
   const [enlargedCover, setEnlargedCover] = useState<string | null>(null);
   const [currentTime, setCurrentTime] = useState(0);
@@ -206,6 +207,7 @@ export default function AlbumPage() {
   const activeRef = useRef<number | null>(null);
   /** Per session: user closed the sing-along sheet for this track id. */
   const restoredRef = useRef("");
+  const modalOpenRef = useRef(false);
   const leaveForHomeRef = useRef(false);
   const rerouteRef = useRef<{ time: number; playing: boolean; keepAudible?: boolean } | null>(null);
   const stopRouteSettleRef = useRef<(() => void) | null>(null);
@@ -286,6 +288,7 @@ export default function AlbumPage() {
     () => (album && active !== null ? album.tracks[active] : null),
     [album, active],
   );
+  const panelSong = album && panelIndex !== null ? album.tracks[panelIndex] || track : track;
 
   useEffect(() => {
     if (playing && track && album) {
@@ -331,7 +334,7 @@ export default function AlbumPage() {
         : "",
     [album, durations],
   );
-  const introduction = track ? introductionBody(track.introduction) : "";
+  const introduction = panelSong ? introductionBody(panelSong.introduction) : "";
   const hasOwnBackground = Boolean(album?.heroPortrait && album.heroPortrait !== album.thumb);
   const backgroundUrl = hasOwnBackground && album ? album.heroUrl : "";
   const albumCoverUrl = album?.thumbUrl || (!backgroundUrl ? album?.heroUrl || "" : "");
@@ -504,7 +507,9 @@ export default function AlbumPage() {
   useEffect(() => {
     setPlaying(false);
     setActive(null);
+    modalOpenRef.current = false;
     setModalOpen(false);
+    setPanelIndex(null);
     setEnlargedCover(null);
     setPortraitSource("song");
     setPinnedTrackId(null);
@@ -671,6 +676,7 @@ export default function AlbumPage() {
     showPlayingCover();
     load(index, autoplay, keepAudible);
     setActive(index);
+    if (modalOpenRef.current) setPanelIndex(index);
   }
 
   useEffect(() => {
@@ -729,7 +735,9 @@ export default function AlbumPage() {
     const sameSong = Boolean(currentUrlRef.current) && sameFile;
     if (!sameSong) playAt(index, autoplay);
     else showPlayingCover();
+    modalOpenRef.current = true;
     setModalOpen(true);
+    setPanelIndex(index);
     if (sameSong) {
       const next = albumRef.current?.tracks[index];
       if (next) {
@@ -743,13 +751,17 @@ export default function AlbumPage() {
   function closeModal() {
     setEnlargedCover(null);
     setLyricsOpen(false);
+    modalOpenRef.current = false;
     setModalOpen(false);
+    setPanelIndex(null);
     history.replaceState(null, "", location.pathname + location.search);
   }
 
   function navigate(delta: number) {
-    if (!album || active === null) return;
-    const next = (active + delta + album.tracks.length) % album.tracks.length;
+    if (!album) return;
+    const base = modalOpenRef.current && panelIndex !== null ? panelIndex : active;
+    if (base === null) return;
+    const next = (base + delta + album.tracks.length) % album.tracks.length;
     openAt(next, true);
   }
 
@@ -1298,11 +1310,14 @@ export default function AlbumPage() {
               active={active === index}
               isPlaying={active === index && playing}
               repeatOneOn={active === index && repeatOne}
-              infoOpen={modalOpen && active === index}
+              infoOpen={modalOpen && (panelIndex ?? active) === index}
               coverOn={shownSongId === item.id}
               onShowCover={item.imageUrl ? () => showPortrait("song", item.id) : undefined}
               onWarm={() => warm()}
               onOpen={() => openAt(index, false)}
+              onSelect={() => {
+                if (modalOpen) setPanelIndex(index);
+              }}
               onPlayPause={() => {
                 if (active === index && currentUrlRef.current) {
                   showPlayingCover();
@@ -1337,9 +1352,9 @@ export default function AlbumPage() {
         </footer>
       </section>
 
-      {track && modalOpen ? (
+      {panelSong && modalOpen ? (
         <div className="modal open">
-          <div className={`modal-card${enlargedCover === `player:${track.id}` ? " cover-enlarged" : ""}`}>
+          <div className={`modal-card${enlargedCover === `player:${panelSong.id}` ? " cover-enlarged" : ""}`}>
             <div className="modal-head">
               <div className={`m-art${backgroundUrl ? " has-bg" : ""}`}>
                 {backgroundUrl ? (
@@ -1348,9 +1363,9 @@ export default function AlbumPage() {
                 {baseCover.url ? (
                   <button
                     type="button"
-                    className={`m-cover${enlargedCover === `player:${track.id}` ? " enlarged" : ""}`}
-                    aria-label={enlargedCover === `player:${track.id}` ? `Shrink ${track.title} cover` : `Enlarge ${track.title} cover`}
-                    onClick={() => setEnlargedCover((cur) => (cur === `player:${track.id}` ? null : `player:${track.id}`))}
+                    className={`m-cover${enlargedCover === `player:${panelSong.id}` ? " enlarged" : ""}`}
+                    aria-label={enlargedCover === `player:${panelSong.id}` ? `Shrink ${panelSong.title} cover` : `Enlarge ${panelSong.title} cover`}
+                    onClick={() => setEnlargedCover((cur) => (cur === `player:${panelSong.id}` ? null : `player:${panelSong.id}`))}
                   >
                     <span className="cover-sizer" aria-hidden="true" />
                     <CoverLayers
@@ -1409,8 +1424,14 @@ export default function AlbumPage() {
                 <button className="ctrl" onClick={() => navigate(-1)} title="Previous" aria-label="Previous">
                   <IconPrev />
                 </button>
-                <button className="btn-play-modal" onClick={togglePlay} title="Play / Pause" aria-label={playing ? "Pause" : "Play"}>
-                  {playing ? <IconPause /> : <IconPlay />}
+                <button className="btn-play-modal" onClick={() => {
+                  if (panelIndex !== null && panelIndex !== active) {
+                    playAt(panelIndex, true);
+                    return;
+                  }
+                  togglePlay();
+                }} title="Play / Pause" aria-label={playing && (panelIndex === null || panelIndex === active) ? "Pause" : "Play"}>
+                  {playing && (panelIndex === null || panelIndex === active) ? <IconPause /> : <IconPlay />}
                 </button>
                 <button className="ctrl" onClick={() => navigate(1)} title="Next" aria-label="Next">
                   <IconNext />
@@ -1450,35 +1471,35 @@ export default function AlbumPage() {
             <div className="m-meta">
               <div className="m-title-row">
                 <div className="m-title-stack">
-                  <div className="m-title">{track.title}</div>
-                  {track.scripture ? <div className="m-subtitle">{track.scripture}</div> : null}
-                  {track.vocals ? <div className="m-vocals">{track.vocals}</div> : null}
+                  <div className="m-title">{panelSong.title}</div>
+                  {panelSong.scripture ? <div className="m-subtitle">{panelSong.scripture}</div> : null}
+                  {panelSong.vocals ? <div className="m-vocals">{panelSong.vocals}</div> : null}
                 </div>
                 <button className="btn-close" onClick={closeModal} title="Close" aria-label="Close">
                   <IconClose />
                 </button>
               </div>
             </div>
-            {trackHasLyrics(track) && !lyricsOpen ? (
+            {trackHasLyrics(panelSong) && !lyricsOpen ? (
               <button type="button" className="sing-along-btn" onClick={openLyricsSheet}>
                 SING ALONG...
               </button>
             ) : null}
-            <div className={`lyrics-dock${lyricsOpen && trackHasLyrics(track) ? " has-sheet" : ""}`}>
+            <div className={`lyrics-dock${lyricsOpen && trackHasLyrics(panelSong) ? " has-sheet" : ""}`}>
               <div className="lyrics-section lyrics-static">
                 {introduction ? (
                   <div className="introduction-text">
                     <LinkedText text={introduction} />
                   </div>
                 ) : null}
-                {track.lyrics.trim() || !track.instrumental ? (
+                {panelSong.lyrics.trim() || !panelSong.instrumental ? (
                   <>
                     <div className="lyrics-label">Lyrics</div>
-                    <LyricsText text={track.lyrics || (track.instrumental ? "" : "Lyrics can be added in Admin.")} />
+                    <LyricsText text={panelSong.lyrics || (panelSong.instrumental ? "" : "Lyrics can be added in Admin.")} />
                   </>
                 ) : null}
               </div>
-              {lyricsOpen && trackHasLyrics(track) ? (
+              {lyricsOpen && trackHasLyrics(panelSong) ? (
                 <div className="lyrics-sheet" ref={lyricsSheetRef}>
                   <button
                     type="button"
@@ -1501,10 +1522,10 @@ export default function AlbumPage() {
                     onPointerCancel={onLyricsPointerUp}
                   >
                     <div className="lyrics-scroll-track" ref={lyricsTrackRef}>
-                      {track.lyrics.trim() || !track.instrumental ? (
+                      {panelSong.lyrics.trim() || !panelSong.instrumental ? (
                         <>
                           <div className="lyrics-label">Lyrics</div>
-                          <LyricsText text={track.lyrics || (track.instrumental ? "" : "Lyrics can be added in Admin.")} />
+                          <LyricsText text={panelSong.lyrics || (panelSong.instrumental ? "" : "Lyrics can be added in Admin.")} />
                         </>
                       ) : null}
                       <div className="lyrics-scroll-pad" aria-hidden="true" />
@@ -1563,6 +1584,7 @@ function TrackRow({
   onShowCover,
   onWarm,
   onOpen,
+  onSelect,
   onPlayPause,
   onToggleRepeat,
   onPlayAgain,
@@ -1581,6 +1603,7 @@ function TrackRow({
   onShowCover?: () => void;
   onWarm: () => void;
   onOpen: () => void;
+  onSelect: () => void;
   onPlayPause: () => void;
   onToggleRepeat: () => void;
   onPlayAgain: () => void;
@@ -1604,6 +1627,7 @@ function TrackRow({
       data-i={index}
       aria-current={isPlaying ? "true" : undefined}
       onPointerDown={onWarm}
+      onClick={onSelect}
     >
       <div className="t-lead">
       {isPlaying ? (
