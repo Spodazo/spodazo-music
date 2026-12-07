@@ -66,6 +66,8 @@ function PlaylistIndex({ initialOpenId, home = false }: { initialOpenId: string 
   const [error, setError] = useState("");
   const [onAccount, setOnAccount] = useState(false);
   const [openId, setOpenId] = useState<string | null>(initialOpenId);
+  const [logoUrl, setLogoUrl] = useState(() => (home ? "" : readCachedSetup()?.logoUrl || ""));
+  const [appName, setAppName] = useState(() => (home ? "" : readCachedSetup()?.appName || "Spodazo Music"));
 
   useEffect(() => subscribePlaylists(() => setPlaylists(readPlaylists())), []);
 
@@ -77,8 +79,14 @@ function PlaylistIndex({ initialOpenId, home = false }: { initialOpenId: string 
     if (home) return;
     const cached = readCachedSetup();
     applyPalette(cached?.playlistColor || "forest");
+    if (cached?.logoUrl) setLogoUrl(cached.logoUrl);
+    if (cached?.appName) setAppName(cached.appName);
     void loadHomeSetup()
-      .then((setup) => applyPalette(setup.playlistColor || "forest"))
+      .then((setup) => {
+        applyPalette(setup.playlistColor || "forest");
+        setLogoUrl(setup.logoUrl || "");
+        setAppName(setup.appName || "Spodazo Music");
+      })
       .catch(() => undefined);
   }, [home]);
 
@@ -175,6 +183,15 @@ function PlaylistIndex({ initialOpenId, home = false }: { initialOpenId: string 
   return (
     <main className="home playlist-index">
       <Link href="/" className="albums-back playlist-back"><IconBack />Albums</Link>
+      <div className="home-brand">
+        {logoUrl ? (
+          <img className="home-logo" src={logoUrl} alt={appName} decoding="sync" fetchPriority="high" />
+        ) : (
+          <div className="home-logo home-logo-placeholder" aria-label={appName}>
+            Logo
+          </div>
+        )}
+      </div>
       {list}
     </main>
   );
