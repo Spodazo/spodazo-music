@@ -55,7 +55,11 @@ export default function PlaylistsPage() {
   return <PlaylistIndex initialOpenId={params?.id || null} />;
 }
 
-function PlaylistIndex({ initialOpenId }: { initialOpenId: string | null }) {
+export function HomePlaylists() {
+  return <PlaylistIndex initialOpenId={null} home />;
+}
+
+function PlaylistIndex({ initialOpenId, home = false }: { initialOpenId: string | null; home?: boolean }) {
   const [, navigate] = useLocation();
   const [playlists, setPlaylists] = useState<UserPlaylist[]>(() => readPlaylists());
   const [name, setName] = useState("");
@@ -70,12 +74,13 @@ function PlaylistIndex({ initialOpenId }: { initialOpenId: string | null }) {
   }, [initialOpenId]);
 
   useEffect(() => {
+    if (home) return;
     const cached = readCachedSetup();
     applyPalette(cached?.playlistColor || "forest");
     void loadHomeSetup()
       .then((setup) => applyPalette(setup.playlistColor || "forest"))
       .catch(() => undefined);
-  }, []);
+  }, [home]);
 
   useEffect(() => {
     let cancelled = false;
@@ -109,11 +114,9 @@ function PlaylistIndex({ initialOpenId }: { initialOpenId: string | null }) {
     setPlaylists(readPlaylists());
   }
 
-  return (
-    <main className="home playlist-index">
-      <Link href="/" className="albums-back playlist-back"><IconBack />Albums</Link>
+  const list = (
       <div className="playlist-index-main">
-        <h1>Your playlists</h1>
+        {home ? null : <h1>Your playlists</h1>}
         <p className="playlist-device-note">
           {onAccount
             ? "Saved to your login, so this computer and your phone show the same playlists."
@@ -165,6 +168,14 @@ function PlaylistIndex({ initialOpenId }: { initialOpenId: string | null }) {
           <p className="playlist-device-note">Create a playlist, then add songs from any album.</p>
         )}
       </div>
+  );
+
+  if (home) return <div className="home-playlist-drop">{list}</div>;
+
+  return (
+    <main className="home playlist-index">
+      <Link href="/" className="albums-back playlist-back"><IconBack />Albums</Link>
+      {list}
     </main>
   );
 }

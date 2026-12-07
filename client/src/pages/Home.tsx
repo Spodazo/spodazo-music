@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { Link } from "wouter";
 import AdminLoginLink from "../components/AdminLoginLink";
 import SdgFooter from "../components/SdgFooter";
@@ -18,6 +18,8 @@ import { writeLastPlace } from "../lib/lastPlace";
 import { applyPalette } from "../lib/palette";
 import { isLinkOnlyAlbum, visibleHomeAlbums } from "@shared/privateAlbums";
 import { albumShareUrl, copyText } from "../lib/shareLink";
+
+const HomePlaylists = lazy(() => import("./Playlists").then((mod) => ({ default: mod.HomePlaylists })));
 
 function useFitOneLine(text: string) {
   const ref = useRef<HTMLParagraphElement>(null);
@@ -163,6 +165,8 @@ export default function HomePage() {
     return DEFAULT_PLAYER_SETUP;
   });
   const [error, setError] = useState("");
+  const [playlistsOpen, setPlaylistsOpen] = useState(false);
+  const playlistsRef = useRef<HTMLDivElement>(null);
   const themeRef = useFitOneLine(setup.theme);
 
   useEffect(() => {
@@ -214,7 +218,27 @@ export default function HomePage() {
         </div>
       </div>
       <footer className="home-foot">
-        <Link href="/playlists" className="home-foot-playlists">Playlists</Link>
+        <button
+          type="button"
+          className={`home-foot-playlists${playlistsOpen ? " is-open" : ""}`}
+          aria-expanded={playlistsOpen}
+          onClick={() => {
+            const next = !playlistsOpen;
+            setPlaylistsOpen(next);
+            if (next) {
+              window.setTimeout(() => playlistsRef.current?.scrollIntoView({ block: "nearest", behavior: "smooth" }), 0);
+            }
+          }}
+        >
+          Playlists
+        </button>
+        {playlistsOpen ? (
+          <div ref={playlistsRef}>
+            <Suspense fallback={<p className="playlist-device-note">Loading…</p>}>
+              <HomePlaylists />
+            </Suspense>
+          </div>
+        ) : null}
         {[...new Set(albums.map((album) => creditLine(album.artists, album.credits)).filter(Boolean))].map((line) => (
           <p key={line} className="home-foot-credit">{line}</p>
         ))}
