@@ -1316,7 +1316,9 @@ export default function AlbumPage() {
               onWarm={() => warm()}
               onOpen={() => openAt(index, false)}
               onSelect={() => {
-                if (modalOpen) setPanelIndex(index);
+                if (!modalOpen) return;
+                setPanelIndex(index);
+                showPortrait("song", item.id);
               }}
               onPlayPause={() => {
                 if (active === index && currentUrlRef.current) {
