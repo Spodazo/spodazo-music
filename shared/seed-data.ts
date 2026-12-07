@@ -33,10 +33,20 @@ export function uniqueSlug(base: string, used: Set<string>): string {
 export const SITE_COPYRIGHT =
   "Produced by Spodazo LLC, trading as Spodazo Music Ltd © 2026. All Rights Reserved. This material may not be copied — in whole or in part — or distributed without previous permission from the Producers.";
 
+export const SITE_CREDITS =
+  "Music and lyrics: Brody Kinloch. Vocals: Brody Kinloch & Eden Blue, with the Eden Blue Collective. Guest artists: Ezra Sackket & Jude Linnaker. Production and graphics by Spodazo Music";
+
+const LEGACY_SITE_CREDITS = new Set(["music, lyrics and graphics by spodazo"]);
+
+export function isLegacySiteCredits(value?: string): boolean {
+  const tidy = (value || "").replace(/\s+/g, " ").trim().replace(/\.+$/, "").toLowerCase();
+  return !tidy || LEGACY_SITE_CREDITS.has(tidy);
+}
+
 export const DEFAULT_PLAYER_SETUP: PlayerSetup = {
   appName: "Spodazo Music",
   theme: "Crisis of faith answered through the Word of God",
-  credits: "Music, lyrics and graphics by Spodazo.",
+  credits: SITE_CREDITS,
   copyright: SITE_COPYRIGHT,
   collectionCover: "",
   collectionCoverUrl: "",

@@ -3,7 +3,7 @@ import { and, asc, eq, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/node-postgres";
 import pg from "pg";
 import { albums, curator, playerSetup, tracks } from "../shared/schema";
-import { albumSetupFromPlayer, DEFAULT_CATALOG, DEFAULT_CURATOR, DEFAULT_PLAYER_SETUP, ECHOES_ALBUM, LEGACY_ECHOES_THUMB, SITE_COPYRIGHT, normalizeCurator, normalizePlayerSetup, publicCurator, refreshedSeedLyrics, seedLyricsForTrack } from "../shared/seed-data";
+import { albumSetupFromPlayer, DEFAULT_CATALOG, DEFAULT_CURATOR, DEFAULT_PLAYER_SETUP, ECHOES_ALBUM, LEGACY_ECHOES_THUMB, SITE_COPYRIGHT, SITE_CREDITS, isLegacySiteCredits, normalizeCurator, normalizePlayerSetup, publicCurator, refreshedSeedLyrics, seedLyricsForTrack } from "../shared/seed-data";
 import { normalizePaletteId } from "../shared/palettes";
 import { mergePlaylists, sanitizePlaylists, type UserPlaylist } from "../shared/playlists";
 import type { Album, AlbumListItem, Curator, CuratorRecord, PlayerSetup, PublicAlbum, PublicTrack, Track } from "../shared/types";
@@ -170,8 +170,16 @@ export class JsonMusicStore implements MusicStore {
       this.backfillEmptyLyrics();
       this.backfillEchoesCover();
       this.backfillEchoesArtistPhoto();
+      this.backfillSiteCredits();
       this.backfillAlbumSetupFromPlayer();
     }
+  }
+
+  private backfillSiteCredits(): void {
+    const catalog = this.read();
+    if (!isLegacySiteCredits(catalog.player?.credits)) return;
+    catalog.player = normalizePlayerSetup({ ...catalog.player, credits: SITE_CREDITS });
+    this.write(catalog);
   }
 
   private backfillEchoesCover(): void {
@@ -612,6 +620,8 @@ export class PostgresMusicStore implements MusicStore {
         id: "site",
         ...playerSetupRecord(DEFAULT_PLAYER_SETUP),
       });
+    } else if (isLegacySiteCredits((await this.getPlayerSetup()).credits)) {
+      await this.updatePlayerSetup({ credits: SITE_CREDITS });
     }
     await this.db.execute(sql`
       CREATE TABLE IF NOT EXISTS admin_playlists (

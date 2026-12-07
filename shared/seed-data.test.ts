@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { DEFAULT_PALETTE_ID, normalizePaletteId } from "./palettes";
-import { albumSetupFromPlayer, copyrightLines, creditLine, DEFAULT_CATALOG, DEFAULT_CURATOR, DEFAULT_PLAYER_SETUP, ECHOES_ALBUM, ECHOES_TRACKS, SITE_COPYRIGHT, normalizeCurator, normalizePlayerSetup, publicCurator, refreshedSeedLyrics, seedLyricsForTrack, slugify, titleFromAudioFile, uniqueCreditLines, uniqueSlug } from "./seed-data";
+import { albumSetupFromPlayer, copyrightLines, creditLine, DEFAULT_CATALOG, DEFAULT_CURATOR, DEFAULT_PLAYER_SETUP, ECHOES_ALBUM, ECHOES_TRACKS, SITE_COPYRIGHT, SITE_CREDITS, isLegacySiteCredits, normalizeCurator, normalizePlayerSetup, publicCurator, refreshedSeedLyrics, seedLyricsForTrack, slugify, titleFromAudioFile, uniqueCreditLines, uniqueSlug } from "./seed-data";
 
 test("Echoes catalog has twelve unique tracks", () => {
   assert.equal(ECHOES_ALBUM.slug, "echoes");
@@ -113,6 +113,13 @@ test("creditLine keeps artists and credits as separate parts", () => {
     ]),
     ["Ezra Sackket | Music, lyrics and graphics by Spodazo"],
   );
+});
+
+test("legacy site credits are the short Spodazo line", () => {
+  assert.equal(isLegacySiteCredits(""), true);
+  assert.equal(isLegacySiteCredits("Music, lyrics and graphics by Spodazo"), true);
+  assert.equal(isLegacySiteCredits("Music, lyrics and graphics by Spodazo."), true);
+  assert.equal(isLegacySiteCredits(SITE_CREDITS), false);
 });
 
 test("copyrightLines splits the reserved notice onto two lines", () => {

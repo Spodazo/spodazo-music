@@ -515,6 +515,7 @@ html:not(.allow-image-save) img {
   display: flex;
   align-items: center;
   justify-content: center;
+  container-type: size;
 }
 .portrait-panel.has-bg {
   flex: 0 0 58%;
@@ -608,6 +609,22 @@ button.portrait-cover.enlarged {
   aspect-ratio: 1;
   height: auto;
   max-height: 80%;
+}
+.portrait-logo {
+  position: absolute;
+  left: 50%;
+  z-index: 1;
+  width: calc(280px * 2 / 3);
+  max-width: 46%;
+  height: auto;
+  transform: translate(-50%, 50%);
+  pointer-events: none;
+}
+.portrait-panel.has-bg .portrait-logo {
+  bottom: calc((100cqh - min(70cqw, 70vh, 70cqh)) / 4);
+}
+.portrait-panel:not(.has-bg) .portrait-logo {
+  bottom: calc((100cqh - min(80cqw, 80vh, 80cqh)) / 4);
 }
 
 .track-panel {
@@ -2602,6 +2619,7 @@ button.t-play-icon {
     overflow: visible;
     overscroll-behavior: auto;
   }
+  .portrait-logo { display: none; }
   .portrait-panel,
   .portrait-panel.has-bg {
     position: sticky;

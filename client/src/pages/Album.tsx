@@ -1109,6 +1109,9 @@ export default function AlbumPage() {
           {backgroundUrl ? (
             <img className="portrait-bg" src={backgroundUrl} alt="" decoding="sync" fetchPriority="high" />
           ) : null}
+          {setup.logoUrl && enlargedCover !== "portrait" ? (
+            <img className="portrait-logo" src={setup.logoUrl} alt={setup.appName || "Spodazo Music"} />
+          ) : null}
           {baseCover.url ? (
             <button
               type="button"

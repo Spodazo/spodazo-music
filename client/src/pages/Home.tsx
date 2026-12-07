@@ -12,7 +12,7 @@ import {
   refreshHome,
 } from "../lib/homeCache";
 import { CATALOG_REFRESH_EVENT } from "../lib/appUpdate";
-import { copyrightLines, creditLine, distinctCredits, uniqueCreditLines, DEFAULT_PLAYER_SETUP } from "@shared/seed-data";
+import { copyrightLines, distinctCredits, DEFAULT_PLAYER_SETUP } from "@shared/seed-data";
 import type { AlbumListItem, PlayerSetup } from "@shared/types";
 import { writeLastPlace } from "../lib/lastPlace";
 import { applyPalette } from "../lib/palette";
@@ -239,12 +239,7 @@ export default function HomePage() {
             </Suspense>
           </div>
         ) : null}
-        {uniqueCreditLines(albums.map((album) => creditLine(album.artists, album.credits))).map((line) => (
-          <p key={line} className="home-foot-credit">{line}</p>
-        ))}
-        {!albums.some((album) => creditLine(album.artists, album.credits)) && setup.credits ? (
-          <p className="home-foot-credit">{setup.credits}</p>
-        ) : null}
+        {setup.credits ? <p className="home-foot-credit">{setup.credits}</p> : null}
         <p className="home-foot-copy">
           {copyrightLines(setup.copyright).map((line, index) => (
             <span key={index}>
