@@ -216,6 +216,14 @@ test("album edits replace the playlist copy and a removed song leaves the playli
   assert.equal(offline[0].songs[0].title, "Old name");
 });
 
+test("a future playlist clock does not block a song added on this device", () => {
+  const older = [{ id: "a", name: "Sunday", updatedAt: Date.now(), songs: [song("echoes-1", "echoes", "New")] }];
+  const future = [{ id: "a", name: "Sunday", updatedAt: Date.now() + 60 * 60 * 1000, songs: [] }];
+  const merged = mergePlaylists(older, future);
+  assert.equal(merged[0].songs.length, 1);
+  assert.equal(merged[0].songs[0].title, "New");
+});
+
 test("a playlist stops accepting songs once it is full", () => {
   memory.clear();
   const created = createPlaylist("Full");

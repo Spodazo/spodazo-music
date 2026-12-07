@@ -50,6 +50,12 @@ function emit() {
   }
 }
 
+function nextStamp(previous: number): number {
+  const now = Date.now();
+  const prior = Number.isFinite(previous) ? previous : 0;
+  return Math.max(now, Math.min(prior, now) + 1);
+}
+
 function newId(): string {
   if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") return crypto.randomUUID();
   return `pl-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
@@ -104,7 +110,7 @@ export function applyCatalogToPlaylists(
     }
     if (!songsChanged) return playlist;
     changed = true;
-    return { ...playlist, songs, updatedAt: Date.now() };
+    return { ...playlist, songs, updatedAt: nextStamp(playlist.updatedAt) };
   });
   return changed ? next : records;
 }
@@ -175,7 +181,7 @@ export function createPlaylist(name: string): PlaylistResult {
   if (!cleaned) return { error: "Name the playlist first." };
   const playlists = readPlaylists();
   if (playlists.length >= MAX_PLAYLISTS) return { error: "You have as many playlists as this device can keep." };
-  const playlist: UserPlaylist = { id: newId(), name: cleaned, updatedAt: Date.now(), songs: [] };
+  const playlist: UserPlaylist = { id: newId(), name: cleaned, updatedAt: nextStamp(0), songs: [] };
   try {
     saveVisible([playlist, ...playlists]);
   } catch {
@@ -190,7 +196,7 @@ export function renamePlaylist(id: string, name: string): PlaylistResult {
   const playlists = readPlaylists();
   const index = playlists.findIndex((playlist) => playlist.id === id);
   if (index < 0) return { error: "That playlist is no longer on this device." };
-  const playlist = { ...playlists[index], name: cleaned, updatedAt: Date.now() };
+  const playlist = { ...playlists[index], name: cleaned, updatedAt: nextStamp(playlists[index].updatedAt) };
   playlists[index] = playlist;
   try {
     saveVisible(playlists);
@@ -205,7 +211,7 @@ export function deletePlaylist(id: string) {
     const records = readPlaylistRecords();
     const index = records.findIndex((playlist) => playlist.id === id && !playlist.deleted);
     if (index < 0) return;
-    records[index] = { ...records[index], deleted: true, updatedAt: Date.now(), songs: [] };
+    records[index] = { ...records[index], deleted: true, updatedAt: nextStamp(records[index].updatedAt), songs: [] };
     writeRecords(records);
   } catch {
     /* private mode */
@@ -222,7 +228,7 @@ export function addPlaylistSong(id: string, song: PlaylistSongRef): PlaylistResu
   if (current.songs.length >= MAX_PLAYLIST_SONGS) return { error: "This playlist is full." };
   const playlist: UserPlaylist = {
     ...current,
-    updatedAt: Date.now(),
+    updatedAt: nextStamp(current.updatedAt),
     songs: [...current.songs, song],
   };
   playlists[index] = playlist;
@@ -240,7 +246,7 @@ export function removePlaylistSong(id: string, trackId: string): UserPlaylist | 
   if (index < 0) return null;
   const playlist: UserPlaylist = {
     ...playlists[index],
-    updatedAt: Date.now(),
+    updatedAt: nextStamp(playlists[index].updatedAt),
     songs: playlists[index].songs.filter((item) => item.trackId !== trackId),
   };
   playlists[index] = playlist;

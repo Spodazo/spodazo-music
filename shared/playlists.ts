@@ -68,12 +68,18 @@ export function sanitizePlaylists(value: unknown): UserPlaylist[] {
   return [...visible.slice(0, MAX_PLAYLISTS), ...deleted.slice(0, MAX_TOMBSTONES)];
 }
 
+function comparableUpdatedAt(playlist: UserPlaylist): number {
+  const now = Date.now();
+  const stamp = Number.isFinite(playlist.updatedAt) ? playlist.updatedAt : 0;
+  return Math.min(Math.max(0, stamp), now);
+}
+
 /** Keep the newer copy of each playlist so a save on one device does not wipe the other. */
 export function mergePlaylists(local: UserPlaylist[], remote: UserPlaylist[]): UserPlaylist[] {
   const byId = new Map<string, UserPlaylist>();
   for (const playlist of [...remote, ...local]) {
     const existing = byId.get(playlist.id);
-    if (!existing || playlist.updatedAt >= existing.updatedAt) byId.set(playlist.id, playlist);
+    if (!existing || comparableUpdatedAt(playlist) >= comparableUpdatedAt(existing)) byId.set(playlist.id, playlist);
   }
-  return sanitizePlaylists([...byId.values()].sort((a, b) => b.updatedAt - a.updatedAt));
+  return sanitizePlaylists([...byId.values()].sort((a, b) => comparableUpdatedAt(b) - comparableUpdatedAt(a)));
 }
