@@ -182,7 +182,6 @@ function PlaylistIndex({ initialOpenId, home = false }: { initialOpenId: string 
 
   return (
     <main className="home playlist-index">
-      <Link href="/" className="albums-back playlist-back"><IconBack />Albums</Link>
       <div className="home-brand">
         {logoUrl ? (
           <img className="home-logo" src={logoUrl} alt={appName} decoding="sync" fetchPriority="high" />
@@ -192,6 +191,7 @@ function PlaylistIndex({ initialOpenId, home = false }: { initialOpenId: string 
           </div>
         )}
       </div>
+      <Link href="/" className="albums-back playlist-back"><IconBack />Albums</Link>
       {list}
     </main>
   );
