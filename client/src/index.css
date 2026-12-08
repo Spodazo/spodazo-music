@@ -515,7 +515,6 @@ html:not(.allow-image-save) img {
   display: flex;
   align-items: center;
   justify-content: center;
-  container-type: size;
 }
 .portrait-panel.has-bg {
   flex: 0 0 58%;
@@ -1374,6 +1373,7 @@ button.t-play-icon {
   box-shadow: none;
 }
 @media (min-width: 601px) {
+  .portrait-panel { container-type: size; }
   .modal .m-art {
     display: none;
   }
@@ -2715,6 +2715,7 @@ button.t-play-icon {
     border: 0;
     background: none;
   }
+  .albums-back-on-art { display: none; }
   .modal .btn-close { display: none; }
   .songs-back { margin-bottom: 0; }
   .m-meta {
@@ -2729,8 +2730,9 @@ button.t-play-icon {
     padding: 0 18px;
     text-align: center;
   }
-  .album-head .albums-back { display: none; }
-  .album-head { padding: 14px 72px 0 12px; }
+  .album-head .albums-back { display: inline-flex; }
+  .album-head { padding: 28px 72px 0 12px; }
+  .album-head-nav { padding-top: 4px; }
   .album-title-box { gap: 10px; padding: 8px 10px; }
   .album-title-top { gap: 10px; }
   .album-title-top .art-chip,
