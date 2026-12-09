@@ -1024,6 +1024,36 @@ export function playbackMeterLevels(): [number, number, number] {
   return easeMeter(meterBands(meterBins));
 }
 
+let playbackNode: HTMLAudioElement | null = null;
+const playbackNodeListeners = new Set<(audio: HTMLAudioElement | null) => void>();
+const playbackRemountListeners = new Set<() => void>();
+
+/** One element for the whole visit, so leaving an album does not stop the song. */
+export function bindPlaybackAudio(node: HTMLAudioElement | null) {
+  playbackNode = node;
+  playbackNodeListeners.forEach((listener) => listener(node));
+}
+
+export function playbackAudioElement(): HTMLAudioElement | null {
+  return playbackNode;
+}
+
+export function watchPlaybackAudio(listener: (audio: HTMLAudioElement | null) => void): () => void {
+  playbackNodeListeners.add(listener);
+  listener(playbackNode);
+  return () => playbackNodeListeners.delete(listener);
+}
+
+/** Bluetooth remount only. Album navigation must not call this — it replaces the element. */
+export function remountPlaybackAudio() {
+  playbackRemountListeners.forEach((listener) => listener());
+}
+
+export function watchPlaybackRemount(listener: () => void): () => void {
+  playbackRemountListeners.add(listener);
+  return () => playbackRemountListeners.delete(listener);
+}
+
 export function playSong(
   audio: HTMLAudioElement,
   url: string,
@@ -1034,6 +1064,8 @@ export function playSong(
 ): Promise<void> {
   const gen = ++playGen;
   outputNeedsRebuild = false;
+  const other = playbackAudioElement();
+  if (other && other !== audio && !other.paused) other.pause();
   const resume = isResumeTime(time);
   const mobile = isMobilePlayback();
   const continuation = keepAudible && mobile;

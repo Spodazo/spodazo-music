@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type MouseEvent, type PointerEvent } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent, type PointerEvent } from "react";
 import { Link, useRoute } from "wouter";
 import AdminLoginLink from "../components/AdminLoginLink";
 import SdgFooter from "../components/SdgFooter";
@@ -13,8 +13,11 @@ import {
   shouldRebuildOutput,
   pipelineIsDead,
   playSong,
+  playbackAudioElement,
   releaseOutput,
   releaseOutputForRouteChange,
+  remountPlaybackAudio,
+  watchPlaybackAudio,
   restoreMobileOutput,
   sameSong,
   setPlaybackSession,
@@ -212,6 +215,7 @@ export default function AlbumPage() {
   const rerouteRef = useRef<{ time: number; playing: boolean; keepAudible?: boolean } | null>(null);
   const stopRouteSettleRef = useRef<(() => void) | null>(null);
   const [audioGen, setAudioGen] = useState(0);
+  const repeatOneRef = useRef(false);
   const lyricsRef = useRef<HTMLDivElement | null>(null);
   const lyricsSheetRef = useRef<HTMLDivElement | null>(null);
   const lyricsTrackRef = useRef<HTMLDivElement | null>(null);
@@ -420,11 +424,7 @@ export default function AlbumPage() {
 
   function leaveAlbumForHome() {
     leaveForHomeRef.current = true;
-    wantPlayingRef.current = false;
-    const audio = audioRef.current;
-    // Retire the shared context — reusing it on the next album's first tap stays silent.
-    releaseOutputForRouteChange(audio);
-    audio?.pause();
+    // Keep the song playing while the listener looks at other albums.
   }
 
   function rebuildAudio(time: number, playing: boolean, keepAudible = false) {
@@ -435,6 +435,7 @@ export default function AlbumPage() {
     rerouteRef.current = { time, playing, keepAudible };
     releaseOutput(audio);
     audio?.pause();
+    remountPlaybackAudio();
     setAudioGen((value) => value + 1);
   }
 
@@ -447,6 +448,7 @@ export default function AlbumPage() {
     rerouteRef.current = { time, playing, keepAudible: true };
     releaseOutputForRouteChange(audio);
     audio?.pause();
+    remountPlaybackAudio();
     setAudioGen((value) => value + 1);
   }
 
@@ -502,9 +504,10 @@ export default function AlbumPage() {
     };
   }, []);
 
-  // Leaving an album (or switching slugs) must drop the old MediaElementSource and retire the
-  // shared AudioContext so the next album's first tap opens a fresh audible graph.
+  // Looking at another album must not stop the song. A later song click replaces it.
   useEffect(() => {
+    const audio = playbackAudioElement();
+    const stillPlaying = Boolean(audio && !audio.paused && audio.currentSrc);
     setPlaying(false);
     setActive(null);
     modalOpenRef.current = false;
@@ -516,24 +519,26 @@ export default function AlbumPage() {
     setLyricsOpen(false);
     setCurrentTime(0);
     setDuration(0);
-    wantPlayingRef.current = false;
-    currentUrlRef.current = "";
-    restoredRef.current = "";
-
-    return () => {
-      const audio = audioRef.current;
+    if (!stillPlaying) {
       wantPlayingRef.current = false;
       currentUrlRef.current = "";
-      releaseOutputForRouteChange(audio);
-      if (audio) {
-        audio.pause();
-        audio.removeAttribute("src");
-      }
-    };
+    }
+    restoredRef.current = "";
   }, [slug]);
+
+  useLayoutEffect(() => watchPlaybackAudio((node) => {
+    audioRef.current = node;
+  }), []);
+
+  function albumOwnsPlayback(audio: HTMLAudioElement | null) {
+    const catalog = albumRef.current;
+    if (!audio || !catalog) return false;
+    return catalog.tracks.some((item) => sameSong(audio, item.audioUrl));
+  }
 
   useEffect(() => {
     const pending = rerouteRef.current;
+    audioRef.current = playbackAudioElement();
     const audio = audioRef.current;
     const url = currentUrlRef.current;
     if (!pending || !audio || !url) return;
@@ -975,10 +980,11 @@ export default function AlbumPage() {
     if (playing) return;
     const index = active ?? 0;
     if (active === index && currentUrlRef.current) {
+      openAt(index, false);
       togglePlay();
       return;
     }
-    playAt(index, true);
+    openAt(index, true);
   }
 
   function toggleRepeatOne() {
@@ -1025,8 +1031,22 @@ export default function AlbumPage() {
   }
 
   useEffect(() => {
-    if (audioRef.current) audioRef.current.loop = repeatOne;
+    repeatOneRef.current = repeatOne;
+    const audio = audioRef.current;
+    if (!audio || !albumOwnsPlayback(audio)) return;
+    audio.loop = repeatOne;
   }, [repeatOne]);
+
+  useEffect(() => {
+    const audio = playbackAudioElement();
+    if (!album || !audio || audio.paused || !albumOwnsPlayback(audio)) return;
+    const index = album.tracks.findIndex((item) => sameSong(audio, item.audioUrl));
+    if (index < 0) return;
+    currentUrlRef.current = album.tracks[index].audioUrl;
+    wantPlayingRef.current = true;
+    setActive(index);
+    setPlaying(true);
+  }, [album]);
 
   function onEnded() {
     const audio = audioRef.current;
@@ -1057,43 +1077,76 @@ export default function AlbumPage() {
     audio.currentTime = ((event.clientX - rect.left) / rect.width) * duration;
   }
 
-  const player = (
-    <audio
-      key={`${slug}-${audioGen}`}
-      ref={audioRef}
-      preload="none"
-      playsInline
-      onTimeUpdate={(event) => {
-        const time = event.currentTarget.currentTime;
+  const playbackHandlers = useRef({ onEnded, markPhonePlayFailed });
+  playbackHandlers.current = { onEnded, markPhonePlayFailed };
+
+  useEffect(() => {
+    let detach = () => {};
+    const stop = watchPlaybackAudio((audio) => {
+      detach();
+      if (!audio) {
+        detach = () => {};
+        return;
+      }
+      const onTimeUpdate = () => {
+        if (!albumOwnsPlayback(audio)) return;
+        const time = audio.currentTime;
         setCurrentTime(time);
         if (time > 0.15) resumeTimeRef.current = time;
-        if (!event.currentTarget.paused) setPlaying(true);
+        if (!audio.paused) setPlaying(true);
         if (time > 2) setPhoneRestartNote(false);
-      }}
-      onDurationChange={(event) => {
-        const seconds = event.currentTarget.duration || 0;
+      };
+      const onDurationChange = () => {
+        if (!albumOwnsPlayback(audio)) return;
+        const seconds = audio.duration || 0;
         setDuration(seconds);
-        if (track && seconds) {
-          setDurations((prev) => ({ ...prev, [track.id]: formatTime(seconds) }));
-        }
-      }}
-      onEnded={onEnded}
-      onError={() => markPhonePlayFailed()}
-      onPlay={() => {
+        const catalog = albumRef.current;
+        const index = activeRef.current;
+        const item = catalog && index !== null ? catalog.tracks[index] : null;
+        if (item && seconds) setDurations((prev) => ({ ...prev, [item.id]: formatTime(seconds) }));
+      };
+      const onEndedEvent = () => {
+        if (!albumOwnsPlayback(audio)) return;
+        playbackHandlers.current.onEnded();
+      };
+      const onError = () => {
+        if (!albumOwnsPlayback(audio)) return;
+        playbackHandlers.current.markPhonePlayFailed();
+      };
+      const onPlay = () => {
+        if (!albumOwnsPlayback(audio)) return;
         setPlaying(true);
-      }}
-      onPause={(event) => {
+      };
+      const onPause = () => {
         // Do not play() from here. That second start is what a phone plays, then kills.
         // A pause event while the element is still running must not hide the song.
-        if (!event.currentTarget.paused) return;
+        if (!audio.paused) return;
+        if (!albumOwnsPlayback(audio)) return;
         setPlaying(false);
-      }}
-    />
-  );
+      };
+      audio.addEventListener("timeupdate", onTimeUpdate);
+      audio.addEventListener("durationchange", onDurationChange);
+      audio.addEventListener("ended", onEndedEvent);
+      audio.addEventListener("error", onError);
+      audio.addEventListener("play", onPlay);
+      audio.addEventListener("pause", onPause);
+      detach = () => {
+        audio.removeEventListener("timeupdate", onTimeUpdate);
+        audio.removeEventListener("durationchange", onDurationChange);
+        audio.removeEventListener("ended", onEndedEvent);
+        audio.removeEventListener("error", onError);
+        audio.removeEventListener("play", onPlay);
+        audio.removeEventListener("pause", onPause);
+      };
+    });
+    return () => {
+      detach();
+      stop();
+    };
+  }, []);
 
   return (
     <>
-      {player}
       {error ? (
         <main className="home"><AdminLoginLink /><AlbumsBack onLeave={leaveAlbumForHome} /><p className="error">{error}</p></main>
       ) : !album ? (
@@ -1324,12 +1377,17 @@ export default function AlbumPage() {
                 showPortrait("song", item.id);
               }}
               onPlayPause={() => {
-                if (active === index && currentUrlRef.current) {
+                if (active === index && currentUrlRef.current && playing) {
                   showPlayingCover();
                   togglePlay();
                   return;
                 }
-                playAt(index, true);
+                if (active === index && currentUrlRef.current) {
+                  openAt(index, false);
+                  togglePlay();
+                  return;
+                }
+                openAt(index, true);
               }}
               onToggleRepeat={() => {
                 if (active === index) {

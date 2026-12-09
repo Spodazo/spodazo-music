@@ -494,6 +494,13 @@ html:not(.allow-image-save) img {
 }
 
 /* ── ALBUM PLAYER ── */
+.playback-audio {
+  position: fixed;
+  width: 0;
+  height: 0;
+  opacity: 0;
+  pointer-events: none;
+}
 .layout {
   --player-rail: min(480px, 58vw);
   display: flex;

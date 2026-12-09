@@ -763,11 +763,17 @@ function PlaylistDetail({ id, embedded = false, onClose }: { id: string; embedde
                 if (infoIndex !== null) openInfo(index);
               }}
               onPlayPause={() => {
+                if (active === index && currentUrlRef.current && playing) {
+                  togglePlay();
+                  return;
+                }
                 if (active === index && currentUrlRef.current) {
+                  openInfo(index);
                   togglePlay();
                   return;
                 }
                 playAt(index, false);
+                openInfo(index);
               }}
               onToggleRepeat={() => toggleRepeatOne(index)}
               onPlayAgain={() => playAgain(index)}

@@ -1,6 +1,7 @@
-import { Component, lazy, Suspense, useEffect, useRef, type ReactNode } from "react";
+import { Component, lazy, Suspense, useEffect, useState, useRef, type ReactNode } from "react";
 import { Route, Switch, useLocation } from "wouter";
 import { recordVisit, adminMe } from "./lib/api";
+import { bindPlaybackAudio, watchPlaybackRemount } from "./lib/audioCache";
 import AdminPage from "./pages/Admin";
 import AlbumPage from "./pages/Album";
 import HomePage from "./pages/Home";
@@ -52,6 +53,20 @@ function SongRoute() {
         <SongPage />
       </Suspense>
     </RouteRecovery>
+  );
+}
+
+function PlaybackAudio() {
+  const [generation, setGeneration] = useState(0);
+  useEffect(() => watchPlaybackRemount(() => setGeneration((value) => value + 1)), []);
+  return (
+    <audio
+      key={generation}
+      className="playback-audio"
+      ref={bindPlaybackAudio}
+      preload="none"
+      playsInline
+    />
   );
 }
 
@@ -112,6 +127,8 @@ export default function App() {
   }, [location]);
 
   return (
+    <>
+    <PlaybackAudio />
     <Switch>
       <Route path="/" component={HomePage} />
       <Route path="/admin" component={AdminPage} />
@@ -120,5 +137,6 @@ export default function App() {
       <Route path="/song/:album/:track" component={SongRoute} />
       <Route path="/:slug" component={AlbumPage} />
     </Switch>
+    </>
   );
 }
