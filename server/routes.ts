@@ -13,6 +13,7 @@ import { assetVersion, bumpContentRevision, contentRevision, convertUploadedImag
 import { imagesDir, songsDir, uniqueFileName } from "./paths";
 import { getStore } from "./storage";
 import { recordVisit, visitSummary } from "./visitors";
+import { ensureShortLinkForFile, isHttpsUrl, shareLinkAuthorized, shortLinkStore, buildShortLinkUrl } from "./shortLinks";
 import { forgetSyncTracks, queueSyncMoves, registerTempMusicRoutes, songFileIsPrivate, withTempMusicLock } from "./tempMusic";
 
 const NO_STORE_HEADERS = {
@@ -143,6 +144,40 @@ function playbackFile(full: string, boost: unknown): string {
 
 export function registerRoutes(app: Express): void {
   registerTempMusicRoutes(app);
+
+  app.post("/api/short-links", async (req, res) => {
+    if (!shareLinkAuthorized(req.header("authorization"))) {
+      res.status(401).json({ error: "Not authorized" });
+      return;
+    }
+    const fileName = String(req.body?.fileName || "").trim();
+    const targetUrl = String(req.body?.targetUrl || "").trim();
+    if (!fileName || !isHttpsUrl(targetUrl) || targetUrl.length > 8000) {
+      res.status(400).json({ error: "Need a file name and an https download address" });
+      return;
+    }
+    try {
+      const record = await ensureShortLinkForFile(await shortLinkStore(), fileName, targetUrl);
+      res.set(NO_STORE_HEADERS);
+      res.json({ slug: record.slug, url: buildShortLinkUrl(record.slug) });
+    } catch (err) {
+      console.error("[short-link] create failed:", err);
+      res.status(500).json({ error: "Could not create the short link" });
+    }
+  });
+
+  app.get("/link/:slug", async (req, res) => {
+    const slug = String(req.params.slug || "").toLowerCase();
+    const store = await shortLinkStore();
+    const link = await store.bySlug(slug);
+    if (!link) {
+      res.status(404).send("Short link not found");
+      return;
+    }
+    store.addClick(slug).catch((err) => console.error("[short-link] click failed:", err));
+    res.set(NO_STORE_HEADERS);
+    res.redirect(302, link.targetUrl);
+  });
 
   app.get("/api/version", (_req, res) => {
     res.set(NO_STORE_HEADERS);
