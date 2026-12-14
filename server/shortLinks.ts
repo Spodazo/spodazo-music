@@ -64,6 +64,57 @@ export function isHttpsUrl(value: string): boolean {
   }
 }
 
+export type DirectFile = { url: string; fileName: string };
+
+/** The original file address behind an iCloud share page, so the cloud page is never shown. */
+export function directFileRequest(targetUrl: string): DirectFile | null {
+  let page: URL;
+  try {
+    page = new URL(targetUrl);
+  } catch {
+    return null;
+  }
+  if (page.protocol !== "https:" || !page.hostname.endsWith("icloud.com")) return null;
+  const inner = page.searchParams.get("u");
+  const uk = page.searchParams.get("uk");
+  const fileName = page.searchParams.get("f") || "";
+  if (!inner || !uk) return null;
+  let content: URL;
+  try {
+    content = new URL(inner.replaceAll("${uk}", uk));
+  } catch {
+    return null;
+  }
+  if (content.protocol !== "https:" || !content.hostname.endsWith("icloud-content.com")) return null;
+  if (content.href.includes("${uk}")) return null;
+  return { url: content.href, fileName };
+}
+
+const FILE_TYPES: Record<string, string> = {
+  png: "image/png",
+  jpg: "image/jpeg",
+  jpeg: "image/jpeg",
+  gif: "image/gif",
+  webp: "image/webp",
+  pdf: "application/pdf",
+  mp3: "audio/mpeg",
+  wav: "audio/wav",
+  m4a: "audio/mp4",
+  mp4: "video/mp4",
+  zip: "application/zip",
+};
+
+export function fileContentType(fileName: string): string {
+  const ext = fileName.split(".").pop()?.toLowerCase() || "";
+  return FILE_TYPES[ext] || "application/octet-stream";
+}
+
+export function attachmentDisposition(fileName: string): string {
+  const name = (fileName || "download").replace(/[\r\n"]/g, "").slice(0, 200);
+  const ascii = name.replace(/[^\x20-\x7E]/g, "_");
+  return `attachment; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(name)}`;
+}
+
 export function shareLinkAuthorized(header: string | undefined): boolean {
   const expected = process.env.SHARE_LINK_TOKEN?.trim() || "";
   const got = String(header || "").replace(/^Bearer\s+/i, "").trim();

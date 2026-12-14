@@ -1,6 +1,8 @@
 import type { Express, NextFunction, Request, Response } from "express";
 import fs from "fs";
 import path from "path";
+import { Readable } from "stream";
+import type { ReadableStream as WebReadableStream } from "stream/web";
 import multer from "multer";
 import { isLinkOnlyAlbum } from "../shared/privateAlbums";
 import { slugify, titleFromAudioFile, uniqueSlug } from "../shared/seed-data";
@@ -13,7 +15,7 @@ import { assetVersion, bumpContentRevision, contentRevision, convertUploadedImag
 import { imagesDir, songsDir, uniqueFileName } from "./paths";
 import { getStore } from "./storage";
 import { recordVisit, visitSummary } from "./visitors";
-import { ensureShortLinkForFile, isHttpsUrl, shareLinkAuthorized, shortLinkStore, buildShortLinkUrl } from "./shortLinks";
+import { attachmentDisposition, buildShortLinkUrl, directFileRequest, ensureShortLinkForFile, fileContentType, isHttpsUrl, shareLinkAuthorized, shortLinkStore } from "./shortLinks";
 import { forgetSyncTracks, queueSyncMoves, registerTempMusicRoutes, songFileIsPrivate, withTempMusicLock } from "./tempMusic";
 
 const NO_STORE_HEADERS = {
@@ -175,8 +177,33 @@ export function registerRoutes(app: Express): void {
       return;
     }
     store.addClick(slug).catch((err) => console.error("[short-link] click failed:", err));
-    res.set(NO_STORE_HEADERS);
-    res.redirect(302, link.targetUrl);
+    const direct = directFileRequest(link.targetUrl);
+    if (!direct) {
+      res.set(NO_STORE_HEADERS);
+      res.redirect(302, link.targetUrl);
+      return;
+    }
+    try {
+      const upstream = await fetch(direct.url);
+      if (!upstream.ok || !upstream.body) {
+        res.status(502).send("The file could not be downloaded");
+        return;
+      }
+      const fileName = direct.fileName || link.title || "download";
+      res.status(200);
+      res.set({
+        "Content-Type": fileContentType(fileName),
+        "Content-Disposition": attachmentDisposition(fileName),
+        "Cache-Control": "private, no-transform",
+        "X-Content-Type-Options": "nosniff",
+      });
+      const length = upstream.headers.get("content-length");
+      if (length) res.setHeader("Content-Length", length);
+      Readable.fromWeb(upstream.body as WebReadableStream).pipe(res);
+    } catch (err) {
+      console.error("[short-link] download failed:", err);
+      if (!res.headersSent) res.status(502).send("The file could not be downloaded");
+    }
   });
 
   app.get("/api/version", (_req, res) => {
