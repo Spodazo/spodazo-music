@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent, type PointerEvent } from "react";
-import { Link, useRoute } from "wouter";
+import { Link, useLocation, useRoute } from "wouter";
 import AdminLoginLink from "../components/AdminLoginLink";
+import { HomeAlbums } from "./Home";
 import SdgFooter from "../components/SdgFooter";
 import {
   assignSrc,
@@ -168,12 +169,21 @@ function rememberedPublicAlbum(slug: string): PublicAlbum | null {
   return readCachedAlbum(slug);
 }
 
+function linkedSongIndex(catalog: PublicAlbum | null): number {
+  const song = new URLSearchParams(window.location.search).get("song") || "";
+  if (!song || !catalog) return -1;
+  const hash = decodeURIComponent(song);
+  return catalog.tracks.findIndex((item) => item.slug === hash || item.key === hash);
+}
+
 export default function AlbumPage() {
   const [, params] = useRoute("/:slug");
+  const [, setLocation] = useLocation();
   const slug = params?.slug || "";
+  const openedFromSongLink = Boolean(new URLSearchParams(window.location.search).get("song"));
   const [album, setAlbum] = useState<PublicAlbum | null>(() => {
     const cached = rememberedPublicAlbum(slug);
-    if (cached) {
+    if (cached && !new URLSearchParams(window.location.search).get("song")) {
       applyPalette(cached.color);
       document.title = `${cached.title} — ${cached.artists}`;
     }
@@ -182,9 +192,15 @@ export default function AlbumPage() {
   const [setup, setSetup] = useState<PlayerSetup>(DEFAULT_PLAYER_SETUP);
   const [error, setError] = useState("");
   const [phoneRestartNote, setPhoneRestartNote] = useState(false);
-  const [active, setActive] = useState<number | null>(null);
-  const [modalOpen, setModalOpen] = useState(false);
-  const [panelIndex, setPanelIndex] = useState<number | null>(null);
+  const [active, setActive] = useState<number | null>(() => {
+    const index = linkedSongIndex(rememberedPublicAlbum(slug));
+    return index >= 0 ? index : null;
+  });
+  const [modalOpen, setModalOpen] = useState(() => linkedSongIndex(rememberedPublicAlbum(slug)) >= 0);
+  const [panelIndex, setPanelIndex] = useState<number | null>(() => {
+    const index = linkedSongIndex(rememberedPublicAlbum(slug));
+    return index >= 0 ? index : null;
+  });
   const [playing, setPlaying] = useState(false);
   const [enlargedCover, setEnlargedCover] = useState<string | null>(null);
   const [currentTime, setCurrentTime] = useState(0);
@@ -253,8 +269,10 @@ export default function AlbumPage() {
     const cached = rememberedPublicAlbum(slug);
     if (cached) {
       setAlbum(cached);
-      applyPalette(cached.color);
-      document.title = `${cached.title} — ${cached.artists}`;
+      if (!new URLSearchParams(window.location.search).get("song")) {
+        applyPalette(cached.color);
+        document.title = `${cached.title} — ${cached.artists}`;
+      }
       prefetchAlbumImages(cached);
     }
     const hideMissingAlbum = (err: Error) => {
@@ -267,8 +285,10 @@ export default function AlbumPage() {
     prefetchAlbum(slug)
       .then((data) => {
         setAlbum(data);
-        applyPalette(data.color);
-        document.title = `${data.title} — ${data.artists}`;
+        if (!new URLSearchParams(window.location.search).get("song")) {
+          applyPalette(data.color);
+          document.title = `${data.title} — ${data.artists}`;
+        }
         setError("");
       })
       .catch(hideMissingAlbum);
@@ -279,8 +299,10 @@ export default function AlbumPage() {
       void refreshAlbum(slug)
         .then((data) => {
           setAlbum(data);
-          applyPalette(data.color);
-          document.title = `${data.title} — ${data.artists}`;
+          if (!new URLSearchParams(window.location.search).get("song")) {
+            applyPalette(data.color);
+            document.title = `${data.title} — ${data.artists}`;
+          }
         })
         .catch(() => undefined);
     };
@@ -295,7 +317,9 @@ export default function AlbumPage() {
   const panelSong = album && panelIndex !== null ? album.tracks[panelIndex] || track : track;
 
   useEffect(() => {
-    if (playing && track && album) {
+    if (openedFromSongLink && panelSong && album) {
+      document.title = `${panelSong.title} — ${album.title}`;
+    } else if (playing && track && album) {
       document.title = `${track.title} — ${album.title}`;
     }
     const session = navigator.mediaSession;
@@ -325,7 +349,7 @@ export default function AlbumPage() {
     } catch {
       /* older browsers */
     }
-  }, [playing, track, album]);
+  }, [openedFromSongLink, panelSong, playing, track, album]);
 
   useEffect(() => {
     if (active === null || !playing) return;
@@ -506,6 +530,7 @@ export default function AlbumPage() {
 
   // Looking at another album must not stop the song. A later song click replaces it.
   useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("song")) return;
     const audio = playbackAudioElement();
     const stillPlaying = Boolean(audio && !audio.paused && audio.currentSrc);
     setPlaying(false);
@@ -654,7 +679,7 @@ export default function AlbumPage() {
       assignSrc(audio, next.audioUrl);
     }
     window.setTimeout(() => {
-      history.replaceState(null, "", `#${next.slug}`);
+      rememberOpenSong(next.slug);
     }, 250);
   }
 
@@ -686,11 +711,15 @@ export default function AlbumPage() {
   useEffect(() => {
     if (!album || restoredRef.current === slug) return;
     restoredRef.current = slug;
+    if (new URLSearchParams(window.location.search).get("song")) {
+      writeLastPlace({ path: "/" });
+      return;
+    }
     if (!persistedSessionRestoreAllowed()) {
       writeLastPlace({ path: `/${slug}` });
       return;
     }
-    if (location.hash || new URLSearchParams(window.location.search).get("song")) {
+    if (location.hash) {
       writeLastPlace({ path: `/${slug}` });
       return;
     }
@@ -746,10 +775,19 @@ export default function AlbumPage() {
       const next = albumRef.current?.tracks[index];
       if (next) {
         window.setTimeout(() => {
-          history.replaceState(null, "", `#${next.slug}`);
+          rememberOpenSong(next.slug);
         }, 250);
       }
     }
+  }
+
+  function rememberOpenSong(trackSlug: string) {
+    const linked = new URLSearchParams(window.location.search).get("song");
+    if (linked) {
+      history.replaceState(null, "", `${window.location.pathname}?song=${encodeURIComponent(trackSlug)}#${trackSlug}`);
+      return;
+    }
+    history.replaceState(null, "", `#${trackSlug}`);
   }
 
   function closeModal() {
@@ -758,6 +796,15 @@ export default function AlbumPage() {
     modalOpenRef.current = false;
     setModalOpen(false);
     setPanelIndex(null);
+    if (openedFromSongLink) {
+      leaveForHomeRef.current = true;
+      wantPlayingRef.current = false;
+      const audio = audioRef.current;
+      if (audio && !audio.paused) audio.pause();
+      writeLastPlace({ path: "/" });
+      setLocation("/", { replace: true });
+      return;
+    }
     history.replaceState(null, "", location.pathname + location.search);
   }
 
@@ -1146,12 +1193,29 @@ export default function AlbumPage() {
 
   return (
     <>
-      {error ? (
+      {!openedFromSongLink && error ? (
         <main className="home"><AdminLoginLink /><AlbumsBack onLeave={leaveAlbumForHome} /><p className="error">{error}</p></main>
       ) : !album ? (
-        <main className="home"><AdminLoginLink /><AlbumsBack onLeave={leaveAlbumForHome} /><p>Loading…</p></main>
+        openedFromSongLink ? (
+          <div className="share-stage">
+            <HomeAlbums embedded />
+            <div className="modal open" role="dialog" aria-modal="true" aria-label="Song" onClick={closeModal}>
+              <div className="modal-card share-song-loading" onClick={(event) => event.stopPropagation()}>
+                <button type="button" className="btn-close" onClick={closeModal} aria-label="Close">
+                  <IconClose />
+                </button>
+                <p>{error || "Loading…"}</p>
+              </div>
+            </div>
+          </div>
+        ) : (
+          <main className="home"><AdminLoginLink /><AlbumsBack onLeave={leaveAlbumForHome} /><p>Loading…</p></main>
+        )
       ) : (
-    <div className={`layout${modalOpen ? " player-open" : ""}`}>
+    <div className={openedFromSongLink ? "share-stage" : `layout${modalOpen ? " player-open" : ""}`}>
+      {openedFromSongLink ? <HomeAlbums embedded /> : null}
+      {openedFromSongLink ? null : (
+      <>
       <AdminLoginLink />
       <aside className={`portrait-panel${backgroundUrl ? " has-bg" : ""}${enlargedCover === "portrait" ? " cover-enlarged" : ""}`}>
         <div
@@ -1413,10 +1477,31 @@ export default function AlbumPage() {
           <SdgFooter imageUrl={setup.footerImageUrl} />
         </footer>
       </section>
+      </>
+      )}
 
+      {openedFromSongLink && !(panelSong && modalOpen) ? (
+        <div className="modal open" role="dialog" aria-modal="true" aria-label="Song" onClick={closeModal}>
+          <div className="modal-card share-song-loading" onClick={(event) => event.stopPropagation()}>
+            <button type="button" className="btn-close" onClick={closeModal} aria-label="Close">
+              <IconClose />
+            </button>
+            <p>Loading…</p>
+          </div>
+        </div>
+      ) : null}
       {panelSong && modalOpen ? (
-        <div className="modal open">
-          <div className={`modal-card${enlargedCover === `player:${panelSong.id}` ? " cover-enlarged" : ""}`}>
+        <div
+          className="modal open"
+          role="dialog"
+          aria-modal="true"
+          aria-label={panelSong.title}
+          onClick={openedFromSongLink ? closeModal : undefined}
+        >
+          <div
+            className={`modal-card${enlargedCover === `player:${panelSong.id}` ? " cover-enlarged" : ""}`}
+            onClick={openedFromSongLink ? (event) => event.stopPropagation() : undefined}
+          >
             <div className="modal-head">
               <div className={`m-art${backgroundUrl ? " has-bg" : ""}`}>
                 {backgroundUrl ? (
@@ -1460,10 +1545,10 @@ export default function AlbumPage() {
                 type="button"
                 className="albums-back songs-back"
                 onClick={closeModal}
-                aria-label="Back to songs"
+                aria-label={openedFromSongLink ? "Close and show albums" : "Back to songs"}
               >
                 <IconBack />
-                Songs
+                {openedFromSongLink ? "Albums" : "Songs"}
               </button>
             </div>
             <div className="transport">

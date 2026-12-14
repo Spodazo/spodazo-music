@@ -153,13 +153,13 @@ function AlbumCard({ album, priority }: { album: AlbumListItem; priority: boolea
   );
 }
 
-export default function HomePage() {
+export function HomeAlbums({ embedded = false }: { embedded?: boolean }) {
   const [albums, setAlbums] = useState<AlbumListItem[]>(() => visibleHomeAlbums(readCachedAlbums()));
   const [setup, setSetup] = useState<PlayerSetup>(() => {
     const cached = readCachedSetup();
     if (cached) {
       applyPalette(cached.collectionColor);
-      document.title = cached.appName;
+      if (!embedded) document.title = cached.appName;
       return cached;
     }
     return DEFAULT_PLAYER_SETUP;
@@ -170,7 +170,7 @@ export default function HomePage() {
   const themeRef = useFitOneLine(setup.theme);
 
   useEffect(() => {
-    writeLastPlace({ path: "/" });
+    if (!embedded) writeLastPlace({ path: "/" });
     const load = () => {
       loadHomeAlbums()
         .then((list) => setAlbums(visibleHomeAlbums(list)))
@@ -179,7 +179,7 @@ export default function HomePage() {
         .then((next) => {
           setSetup(next);
           applyPalette(next.collectionColor);
-          document.title = next.appName;
+          if (!embedded) document.title = next.appName;
         })
         .catch(() => undefined);
     };
@@ -190,7 +190,7 @@ export default function HomePage() {
     };
     window.addEventListener(CATALOG_REFRESH_EVENT, onCatalog);
     return () => window.removeEventListener(CATALOG_REFRESH_EVENT, onCatalog);
-  }, []);
+  }, [embedded]);
 
   return (
     <main className="home">
@@ -252,4 +252,8 @@ export default function HomePage() {
       </footer>
     </main>
   );
+}
+
+export default function HomePage() {
+  return <HomeAlbums />;
 }
