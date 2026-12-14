@@ -15,7 +15,7 @@ import { assetVersion, bumpContentRevision, contentRevision, convertUploadedImag
 import { imagesDir, songsDir, uniqueFileName } from "./paths";
 import { getStore } from "./storage";
 import { recordVisit, visitSummary } from "./visitors";
-import { attachmentDisposition, buildShortLinkUrl, directFileRequest, ensureShortLinkForFile, fileContentType, isHttpsUrl, shareLinkAuthorized, shortLinkStore } from "./shortLinks";
+import { attachmentDisposition, buildShortLinkUrl, directFileRequest, downloadPage, ensureShortLinkForFile, fileContentType, isHttpsUrl, shareLinkAuthorized, shortLinkStore } from "./shortLinks";
 import { forgetSyncTracks, queueSyncMoves, registerTempMusicRoutes, songFileIsPrivate, withTempMusicLock } from "./tempMusic";
 
 const NO_STORE_HEADERS = {
@@ -168,15 +168,19 @@ export function registerRoutes(app: Express): void {
     }
   });
 
-  app.get("/link/:slug", async (req, res) => {
-    const slug = String(req.params.slug || "").toLowerCase();
+  async function sharedFile(slug: string) {
     const store = await shortLinkStore();
     const link = await store.bySlug(slug);
+    return { store, link };
+  }
+
+  app.get("/link/:slug/file", async (req, res) => {
+    const slug = String(req.params.slug || "").toLowerCase();
+    const { link } = await sharedFile(slug);
     if (!link) {
       res.status(404).send("Short link not found");
       return;
     }
-    store.addClick(slug).catch((err) => console.error("[short-link] click failed:", err));
     const direct = directFileRequest(link.targetUrl);
     if (!direct) {
       res.set(NO_STORE_HEADERS);
@@ -204,6 +208,29 @@ export function registerRoutes(app: Express): void {
       console.error("[short-link] download failed:", err);
       if (!res.headersSent) res.status(502).send("The file could not be downloaded");
     }
+  });
+
+  app.get("/link/:slug", async (req, res) => {
+    const slug = String(req.params.slug || "").toLowerCase();
+    const { store, link } = await sharedFile(slug);
+    if (!link) {
+      res.status(404).send("Short link not found");
+      return;
+    }
+    store.addClick(slug).catch((err) => console.error("[short-link] click failed:", err));
+    const direct = directFileRequest(link.targetUrl);
+    if (!direct) {
+      res.set(NO_STORE_HEADERS);
+      res.redirect(302, link.targetUrl);
+      return;
+    }
+    const fileName = direct.fileName || link.title || "Your file";
+    res.status(200);
+    res.set({
+      "Content-Type": "text/html; charset=utf-8",
+      ...NO_STORE_HEADERS,
+    });
+    res.send(downloadPage(slug, fileName));
   });
 
   app.get("/api/version", (_req, res) => {

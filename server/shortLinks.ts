@@ -109,6 +109,85 @@ export function fileContentType(fileName: string): string {
   return FILE_TYPES[ext] || "application/octet-stream";
 }
 
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+/** Shown immediately, while the original file is prepared for download. */
+export function downloadPage(slug: string, fileName: string): string {
+  const name = escapeHtml(fileName || "Your file");
+  const filePath = `/link/${encodeURIComponent(slug)}/file`;
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spodazo is downloading…</title>
+<style>
+  html, body { margin: 0; min-height: 100%; }
+  body {
+    display: grid;
+    place-items: center;
+    background: #0d1117;
+    color: #ece8e0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  }
+  main { text-align: center; padding: 48px 28px; max-width: 26rem; }
+  .mark {
+    font-family: Palatino, "Palatino Linotype", Georgia, serif;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    font-size: 12px;
+    color: #e8b86d;
+  }
+  h1 {
+    font-family: Palatino, "Palatino Linotype", Georgia, serif;
+    font-weight: 500;
+    font-size: 34px;
+    line-height: 1.25;
+    margin: 18px 0 10px;
+  }
+  p { margin: 0; color: #7a8a9a; line-height: 1.5; }
+  .name { margin-top: 18px; color: #b8b0a4; font-size: 14px; word-break: break-word; }
+  .track {
+    margin: 32px auto 0;
+    width: 148px;
+    height: 2px;
+    background: rgba(232, 184, 109, 0.22);
+    overflow: hidden;
+  }
+  .track span {
+    display: block;
+    height: 100%;
+    width: 42%;
+    background: #e8b86d;
+    animation: glide 1.35s ease-in-out infinite;
+  }
+  @keyframes glide {
+    from { transform: translateX(-130%); }
+    to { transform: translateX(310%); }
+  }
+</style>
+</head>
+<body>
+<main>
+  <div class="mark">Spodazo</div>
+  <h1>Spodazo is downloading…</h1>
+  <p>Your file will appear in a moment.</p>
+  <p class="name">${name}</p>
+  <div class="track" aria-hidden="true"><span></span></div>
+</main>
+<script>
+  window.location.href = ${JSON.stringify(filePath)};
+</script>
+</body>
+</html>`;
+}
+
 export function attachmentDisposition(fileName: string): string {
   const name = (fileName || "download").replace(/[\r\n"]/g, "").slice(0, 200);
   const ascii = name.replace(/[^\x20-\x7E]/g, "_");

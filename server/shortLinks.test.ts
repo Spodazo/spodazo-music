@@ -8,6 +8,7 @@ import {
   buildShortLinkUrl,
   createFileShortLinks,
   directFileRequest,
+  downloadPage,
   ensureShortLinkForFile,
   slugFromFileName,
 } from "./shortLinks";
@@ -32,6 +33,13 @@ test("an iCloud share page becomes the original file, not the cloud page", () =>
   assert.equal(direct?.url.includes("${uk}"), false);
   assert.equal(direct?.url.includes("k=SECRET"), true);
   assert.match(attachmentDisposition("Photo.png"), /filename="Photo\.png"/);
+});
+
+test("the download page appears before the file", () => {
+  const page = downloadPage("sharifa-and-shakayla", "Photo.png");
+  assert.match(page, /Spodazo is downloading…/);
+  assert.match(page, /Photo\.png/);
+  assert.match(page, /\/link\/sharifa-and-shakayla\/file/);
 });
 
 test("the same file name refreshes the download address", async () => {
