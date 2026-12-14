@@ -29,7 +29,7 @@ import {
 } from "../lib/audioCache";
 import { forgetCachedAlbum, prefetchAlbum, prefetchAlbumImages, readCachedAlbum, refreshAlbum } from "../lib/albumCache";
 import { CATALOG_REFRESH_EVENT } from "../lib/appUpdate";
-import { persistedSessionRestoreAllowed, readLastPlace, shouldApplyHashRestore, writeLastPlace } from "../lib/lastPlace";
+import { isNavigationReload, persistedSessionRestoreAllowed, readLastPlace, shouldApplyHashRestore, shouldOpenAddressedSong, writeLastPlace } from "../lib/lastPlace";
 import { fetchPlayerSetup } from "../lib/api";
 import { parseDurationLabel, totalListeningLabel } from "../lib/listeningTime";
 import { lyricMaxTravel, lyricPadPixels, lyricScrollAt, songLengthSeconds } from "../lib/lyricScroll";
@@ -574,10 +574,9 @@ export default function AlbumPage() {
   useEffect(() => {
     if (!album) return;
     const fromHash = () => {
-      if (!persistedSessionRestoreAllowed()) return;
-      const querySong = new URLSearchParams(window.location.search).get("song");
+      const querySong = new URLSearchParams(window.location.search).get("song") || "";
       const hash = querySong ? decodeURIComponent(querySong) : decodeURIComponent(location.hash.replace(/^#/, ""));
-      if (!hash) return;
+      if (!shouldOpenAddressedSong(querySong, hash, persistedSessionRestoreAllowed(), isNavigationReload())) return;
       const catalog = albumRef.current || album;
       const index = catalog.tracks.findIndex((item) => item.slug === hash || item.key === hash);
       if (index < 0) return;

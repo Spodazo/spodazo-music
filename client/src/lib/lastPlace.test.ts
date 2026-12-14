@@ -9,6 +9,8 @@ import {
   resetSessionRestoreGateForTests,
   restoreLastPlace,
   shouldApplyHashRestore,
+  shouldKeepAddressHash,
+  shouldOpenAddressedSong,
   writeLastPlace,
 } from "./lastPlace";
 
@@ -105,6 +107,21 @@ test("hash restore does not steal a song the user already started", () => {
   assert.equal(shouldApplyHashRestore(null, false), true);
   assert.equal(shouldApplyHashRestore(0, false), true);
   assert.equal(shouldApplyHashRestore(3, true), false);
+});
+
+test("a shared song link opens that song after the tab has already been used", () => {
+  assert.equal(shouldOpenAddressedSong("our-beautiful-anniversary-song", "", false, true), true);
+  assert.equal(shouldOpenAddressedSong("our-beautiful-anniversary-song", "our-beautiful-anniversary-song", false, false), true);
+  assert.equal(shouldOpenAddressedSong("", "our-beautiful-anniversary-song", false, false), true);
+  assert.equal(shouldOpenAddressedSong("", "our-beautiful-anniversary-song", true, true), true);
+  assert.equal(shouldOpenAddressedSong("", "our-beautiful-anniversary-song", false, true), false);
+  assert.equal(shouldOpenAddressedSong("", "", false, false), false);
+});
+
+test("a refresh drops the song hash, and a link to that song keeps it", () => {
+  assert.equal(shouldKeepAddressHash(false, true), false);
+  assert.equal(shouldKeepAddressHash(false, false), true);
+  assert.equal(shouldKeepAddressHash(true, true), true);
 });
 
 test("choosing the album list keeps the next launch on home", () => {

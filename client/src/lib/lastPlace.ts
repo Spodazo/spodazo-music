@@ -109,6 +109,30 @@ export function shouldApplyHashRestore(activeIndex: number | null, hasCurrentUrl
   return activeIndex === null || !hasCurrentUrl;
 }
 
+/**
+ * A refresh drops the hash the player writes while a song is open.
+ * Opening a link that already names that song keeps the hash.
+ */
+export function shouldKeepAddressHash(sessionRestoreAllowed: boolean, reload: boolean): boolean {
+  return sessionRestoreAllowed || !reload;
+}
+
+/**
+ * `?song=` is a link someone sent. It opens that song even when this tab
+ * has already been used. A hash does the same, except on a refresh, which
+ * returns to the album list.
+ */
+export function shouldOpenAddressedSong(
+  songQuery: string,
+  hash: string,
+  sessionRestoreAllowed: boolean,
+  reload: boolean,
+): boolean {
+  if (songQuery) return true;
+  if (!hash) return false;
+  return shouldKeepAddressHash(sessionRestoreAllowed, reload);
+}
+
 /** Test helper — reset the in-memory gate (simulates a new document load in the same tab). */
 export function resetSessionRestoreGateForTests() {
   sessionRestoreAllowed = undefined;

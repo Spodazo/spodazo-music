@@ -3,7 +3,7 @@ import { createRoot } from "react-dom/client";
 import App from "./App";
 import { watchAppUpdates } from "./lib/appUpdate";
 import { dropLegacyAudioCaches } from "./lib/audioCache";
-import { persistedSessionRestoreAllowed, restoreLastPlace } from "./lib/lastPlace";
+import { isNavigationReload, persistedSessionRestoreAllowed, restoreLastPlace, shouldKeepAddressHash } from "./lib/lastPlace";
 import { prefetchHome, readCachedAlbums, readCachedSetup } from "./lib/homeCache";
 import { prefetchCachedImages } from "./lib/images";
 import { restorePalette } from "./lib/palette";
@@ -27,7 +27,7 @@ const lastPath = allowSessionRestore
   : window.location.pathname;
 if (lastPath !== window.location.pathname) {
   window.history.replaceState(window.history.state, "", lastPath + window.location.search + window.location.hash);
-} else if (!allowSessionRestore && window.location.hash) {
+} else if (window.location.hash && !shouldKeepAddressHash(allowSessionRestore, isNavigationReload())) {
   window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
 }
 watchAppUpdates();
