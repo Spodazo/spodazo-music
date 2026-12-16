@@ -10,7 +10,6 @@ import { syncAdminPlaylists } from "./lib/playlistSync";
 import { hasPlaylistRecord } from "./lib/playlists";
 
 const PlaylistsPage = lazy(() => import("./pages/Playlists"));
-const SongPage = lazy(() => import("./pages/Song"));
 
 function RouteRecovery({ children, label }: { children: ReactNode; label: string }) {
   return <RouteRecoveryBoundary label={label}>{children}</RouteRecoveryBoundary>;
@@ -41,16 +40,6 @@ function PlaylistsRoute() {
     <RouteRecovery label="Playlists">
       <Suspense fallback={<main className="home"><p>Loading…</p></main>}>
         <PlaylistsPage />
-      </Suspense>
-    </RouteRecovery>
-  );
-}
-
-function SongRoute() {
-  return (
-    <RouteRecovery label="This song">
-      <Suspense fallback={<main className="home"><p>Loading…</p></main>}>
-        <SongPage />
       </Suspense>
     </RouteRecovery>
   );
@@ -134,7 +123,7 @@ export default function App() {
       <Route path="/admin" component={AdminPage} />
       <Route path="/playlists/:id" component={PlaylistsRoute} />
       <Route path="/playlists" component={PlaylistsRoute} />
-      <Route path="/song/:album/:track" component={SongRoute} />
+      <Route path="/song/:album/:track" component={AlbumPage} />
       <Route path="/:slug" component={AlbumPage} />
     </Switch>
     </>

@@ -34,7 +34,7 @@ import { isNavigationReload, persistedSessionRestoreAllowed, readLastPlace, shou
 import { fetchPlayerSetup } from "../lib/api";
 import { parseDurationLabel, totalListeningLabel } from "../lib/listeningTime";
 import { lyricMaxTravel, lyricPadPixels, lyricScrollAt, songLengthSeconds } from "../lib/lyricScroll";
-import { albumShareUrl, copyText, songShareUrl } from "../lib/shareLink";
+import { albumShareUrl, copyText, songAddressFromLocation, songSharePath, songShareUrl } from "../lib/shareLink";
 import { lyricLines } from "@shared/lyrics";
 import { copyrightLines, creditLine, DEFAULT_PLAYER_SETUP } from "@shared/seed-data";
 import type { PlayerSetup, PublicAlbum, PublicTrack } from "@shared/types";
@@ -169,21 +169,25 @@ function rememberedPublicAlbum(slug: string): PublicAlbum | null {
   return readCachedAlbum(slug);
 }
 
+function currentSongLink() {
+  return songAddressFromLocation(window.location.pathname, window.location.search);
+}
+
 function linkedSongIndex(catalog: PublicAlbum | null): number {
-  const song = new URLSearchParams(window.location.search).get("song") || "";
+  const song = currentSongLink()?.track || "";
   if (!song || !catalog) return -1;
-  const hash = decodeURIComponent(song);
-  return catalog.tracks.findIndex((item) => item.slug === hash || item.key === hash);
+  return catalog.tracks.findIndex((item) => item.slug === song || item.key === song);
 }
 
 export default function AlbumPage() {
+  const [, songParams] = useRoute("/song/:album/:track");
   const [, params] = useRoute("/:slug");
   const [, setLocation] = useLocation();
-  const slug = params?.slug || "";
-  const openedFromSongLink = Boolean(new URLSearchParams(window.location.search).get("song"));
+  const slug = decodeURIComponent(songParams?.album || params?.slug || "");
+  const openedFromSongLink = Boolean(currentSongLink());
   const [album, setAlbum] = useState<PublicAlbum | null>(() => {
     const cached = rememberedPublicAlbum(slug);
-    if (cached && !new URLSearchParams(window.location.search).get("song")) {
+    if (cached && !currentSongLink()) {
       applyPalette(cached.color);
       document.title = `${cached.title} — ${cached.artists}`;
     }
@@ -269,7 +273,7 @@ export default function AlbumPage() {
     const cached = rememberedPublicAlbum(slug);
     if (cached) {
       setAlbum(cached);
-      if (!new URLSearchParams(window.location.search).get("song")) {
+      if (!currentSongLink()) {
         applyPalette(cached.color);
         document.title = `${cached.title} — ${cached.artists}`;
       }
@@ -285,7 +289,7 @@ export default function AlbumPage() {
     prefetchAlbum(slug)
       .then((data) => {
         setAlbum(data);
-        if (!new URLSearchParams(window.location.search).get("song")) {
+        if (!currentSongLink()) {
           applyPalette(data.color);
           document.title = `${data.title} — ${data.artists}`;
         }
@@ -299,7 +303,7 @@ export default function AlbumPage() {
       void refreshAlbum(slug)
         .then((data) => {
           setAlbum(data);
-          if (!new URLSearchParams(window.location.search).get("song")) {
+          if (!currentSongLink()) {
             applyPalette(data.color);
             document.title = `${data.title} — ${data.artists}`;
           }
@@ -530,7 +534,7 @@ export default function AlbumPage() {
 
   // Looking at another album must not stop the song. A later song click replaces it.
   useEffect(() => {
-    if (new URLSearchParams(window.location.search).get("song")) return;
+    if (currentSongLink()) return;
     const audio = playbackAudioElement();
     const stillPlaying = Boolean(audio && !audio.paused && audio.currentSrc);
     setPlaying(false);
@@ -599,8 +603,8 @@ export default function AlbumPage() {
   useEffect(() => {
     if (!album) return;
     const fromHash = () => {
-      const querySong = new URLSearchParams(window.location.search).get("song") || "";
-      const hash = querySong ? decodeURIComponent(querySong) : decodeURIComponent(location.hash.replace(/^#/, ""));
+      const querySong = currentSongLink()?.track || "";
+      const hash = querySong || decodeURIComponent(location.hash.replace(/^#/, ""));
       if (!shouldOpenAddressedSong(querySong, hash, persistedSessionRestoreAllowed(), isNavigationReload())) return;
       const catalog = albumRef.current || album;
       const index = catalog.tracks.findIndex((item) => item.slug === hash || item.key === hash);
@@ -711,7 +715,7 @@ export default function AlbumPage() {
   useEffect(() => {
     if (!album || restoredRef.current === slug) return;
     restoredRef.current = slug;
-    if (new URLSearchParams(window.location.search).get("song")) {
+    if (currentSongLink()) {
       writeLastPlace({ path: "/" });
       return;
     }
@@ -782,9 +786,9 @@ export default function AlbumPage() {
   }
 
   function rememberOpenSong(trackSlug: string) {
-    const linked = new URLSearchParams(window.location.search).get("song");
+    const linked = currentSongLink();
     if (linked) {
-      history.replaceState(null, "", `${window.location.pathname}?song=${encodeURIComponent(trackSlug)}#${trackSlug}`);
+      history.replaceState(null, "", songSharePath(linked.album, trackSlug));
       return;
     }
     history.replaceState(null, "", `#${trackSlug}`);

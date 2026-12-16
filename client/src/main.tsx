@@ -7,8 +7,14 @@ import { isNavigationReload, persistedSessionRestoreAllowed, restoreLastPlace, s
 import { prefetchHome, readCachedAlbums, readCachedSetup } from "./lib/homeCache";
 import { prefetchCachedImages } from "./lib/images";
 import { restorePalette } from "./lib/palette";
+import { songAddressFromLocation, songSharePath } from "./lib/shareLink";
 import { applySiteIcons } from "./lib/siteIcons";
 import "./index.css";
+
+const linkedSong = songAddressFromLocation(window.location.pathname, window.location.search);
+if (linkedSong && !window.location.pathname.startsWith("/song/")) {
+  window.history.replaceState(window.history.state, "", songSharePath(linkedSong.album, linkedSong.track));
+}
 
 restorePalette();
 const cachedSetup = readCachedSetup();
