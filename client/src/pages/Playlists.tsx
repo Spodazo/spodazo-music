@@ -796,6 +796,9 @@ function PlaylistDetail({ id, embedded = false, onClose }: { id: string; embedde
           currentTime={active === infoIndex ? currentTime : 0}
           duration={active === infoIndex ? duration : 0}
           repeatOne={repeatOne && active === infoIndex}
+          playAll={playAll}
+          onTogglePlayAll={togglePlayAll}
+          onWarm={warm}
           onClose={() => {
             setInfoIndex(null);
             setInfoTrack(null);
@@ -824,6 +827,9 @@ function PlaylistInfo({
   currentTime,
   duration,
   repeatOne,
+  playAll,
+  onTogglePlayAll,
+  onWarm,
   onClose,
   onTogglePlay,
   onPrev,
@@ -840,6 +846,9 @@ function PlaylistInfo({
   currentTime: number;
   duration: number;
   repeatOne: boolean;
+  playAll: boolean;
+  onTogglePlayAll: () => void;
+  onWarm: () => void;
   introduction: string;
   onClose: () => void;
   onTogglePlay: () => void;
@@ -869,10 +878,23 @@ function PlaylistInfo({
               </div>
             )}
           </div>
-          <button type="button" className="albums-back songs-back" onClick={onClose} aria-label="Back to songs">
-            <IconBack />
-            Songs
-          </button>
+          <div className="song-nav">
+            <button type="button" className="albums-back songs-back" onClick={onClose} aria-label="Back to songs">
+              <IconBack />
+              Songs
+            </button>
+            <button
+              type="button"
+              className={`btn-play-all song-nav-play-all${playAll ? " on" : ""}`}
+              aria-pressed={playAll}
+              title={playAll ? "Play All on — click to play only this song" : "Play All"}
+              onPointerDown={onWarm}
+              onClick={onTogglePlayAll}
+            >
+              <IconPlay />
+              Play All
+            </button>
+          </div>
         </div>
         <div className="m-meta">
           <div className="m-title-row">

@@ -1545,15 +1545,28 @@ export default function AlbumPage() {
                   </div>
                 )}
               </div>
-              <button
-                type="button"
-                className="albums-back songs-back"
-                onClick={closeModal}
-                aria-label={openedFromSongLink ? "Close and show albums" : "Back to songs"}
-              >
-                <IconBack />
-                {openedFromSongLink ? "Albums" : "Songs"}
-              </button>
+              <div className="song-nav">
+                <button
+                  type="button"
+                  className="albums-back songs-back"
+                  onClick={closeModal}
+                  aria-label={openedFromSongLink ? "Close and show albums" : "Back to songs"}
+                >
+                  <IconBack />
+                  {openedFromSongLink ? "Albums" : "Songs"}
+                </button>
+                <button
+                  type="button"
+                  className={`btn-play-all song-nav-play-all${playAll ? " on" : ""}`}
+                  aria-pressed={playAll}
+                  title={playAll ? "Play All on — click to play only this song" : "Play All"}
+                  onPointerDown={() => warm()}
+                  onClick={togglePlayAll}
+                >
+                  <IconPlay />
+                  Play All
+                </button>
+              </div>
             </div>
             <div className="transport">
               <div className="progress-wrap">

@@ -667,6 +667,20 @@ button.portrait-cover.enlarged {
 .albums-back:hover { color: var(--text); }
 .albums-back-on-art,
 .songs-back { display: none; }
+.song-nav { display: contents; }
+.song-nav .btn-play-all {
+  display: none;
+  background: transparent;
+  color: var(--text2);
+  border: 1px solid var(--border);
+  padding: 5px 12px;
+  font-size: 0.68rem;
+}
+.song-nav .btn-play-all.on {
+  background: var(--amber);
+  color: var(--on-accent);
+  border-color: var(--amber);
+}
 
 .album-head {
   flex: none;
@@ -2725,6 +2739,15 @@ button.t-play-icon {
   .albums-back-on-art { display: none; }
   .modal .btn-close { display: none; }
   .songs-back { margin-bottom: 0; }
+  .song-nav {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 4px 16px 0 max(16px, env(safe-area-inset-left));
+    min-width: 0;
+  }
+  .song-nav .songs-back { margin: 0; flex: none; }
+  .song-nav .btn-play-all { display: inline-flex; flex: none; }
   .m-meta {
     padding: 4px 0 10px;
   }
