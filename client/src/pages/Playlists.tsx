@@ -25,7 +25,7 @@ import { loadHomeAlbums, loadHomeSetup, readCachedAlbums, readCachedSetup } from
 import { applyPalette } from "../lib/palette";
 import { parseDurationLabel } from "../lib/listeningTime";
 import { imageIsHot, LIST_THUMB_WIDTH, revealLoadedImage, withImageWidth } from "../lib/images";
-import { indexAfterTrackEnd } from "../lib/playQueue";
+import { indexAfterTrackEnd, syncPlaybackLoop } from "../lib/playQueue";
 import { songInfoLink } from "../lib/songInfoLink";
 import { copyText, songShareUrl } from "../lib/shareLink";
 import LinkedText from "../components/LinkedText";
@@ -331,7 +331,7 @@ function PlaylistDetail({ id, embedded = false, onClose }: { id: string; embedde
 
   useEffect(() => {
     repeatOneRef.current = repeatOne;
-    if (audioRef.current) audioRef.current.loop = repeatOne;
+    syncPlaybackLoop(audioRef.current, repeatOne);
   }, [repeatOne, audioGen]);
 
   function markPhonePlayFailed() {
@@ -361,6 +361,7 @@ function PlaylistDetail({ id, embedded = false, onClose }: { id: string; embedde
     const audio = audioRef.current;
     if (!song?.audioUrl || !audio) return;
     currentUrlRef.current = song.audioUrl;
+    syncPlaybackLoop(audio, repeatOneRef.current);
     setActive(index);
     setPlayError("");
     setPhoneRestartNote(false);
@@ -418,8 +419,11 @@ function PlaylistDetail({ id, embedded = false, onClose }: { id: string; embedde
   function togglePlayAll() {
     const next = !playAll;
     setPlayAll(next);
+    playAllRef.current = next;
     if (!next || !songsRef.current.length) return;
     setRepeatOne(false);
+    repeatOneRef.current = false;
+    syncPlaybackLoop(audioRef.current, false);
     if (playing) return;
     const index = active ?? 0;
     if (active === index && currentUrlRef.current) {

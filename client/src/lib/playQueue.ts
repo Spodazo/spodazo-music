@@ -4,3 +4,8 @@ export function indexAfterTrackEnd(index: number, count: number, playAll: boolea
   if (index < count - 1) return index + 1;
   return null;
 }
+
+/** Repeat keeps the element looping. Play All must be able to turn that off. */
+export function syncPlaybackLoop(audio: { loop: boolean } | null | undefined, repeatOne: boolean) {
+  if (audio) audio.loop = repeatOne;
+}

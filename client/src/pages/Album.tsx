@@ -44,7 +44,7 @@ import IconBack from "../components/IconBack";
 import { imageIsHot, LIST_THUMB_WIDTH, revealLoadedImage, withImageWidth } from "../lib/images";
 import { applyPalette } from "../lib/palette";
 import { playlistSongFromTrack } from "../lib/playlists";
-import { indexAfterTrackEnd } from "../lib/playQueue";
+import { indexAfterTrackEnd, syncPlaybackLoop } from "../lib/playQueue";
 import { songInfoLink } from "../lib/songInfoLink";
 
 function formatTime(seconds: number): string {
@@ -211,6 +211,7 @@ export default function AlbumPage() {
   const [duration, setDuration] = useState(0);
   const [durations, setDurations] = useState<Record<string, string>>({});
   const [playAll, setPlayAll] = useState(false);
+  const playAllRef = useRef(false);
   const [albumLinkCopied, setAlbumLinkCopied] = useState(false);
   const [repeatOne, setRepeatOne] = useState(false);
   const [lyricsOpen, setLyricsOpen] = useState(false);
@@ -450,6 +451,9 @@ export default function AlbumPage() {
     activeRef.current = active;
   }, [active]);
 
+  playAllRef.current = playAll;
+  repeatOneRef.current = repeatOne;
+
   function leaveAlbumForHome() {
     leaveForHomeRef.current = true;
     // Keep the song playing while the listener looks at other albums.
@@ -572,7 +576,7 @@ export default function AlbumPage() {
     const url = currentUrlRef.current;
     if (!pending || !audio || !url) return;
     rerouteRef.current = null;
-    audio.loop = repeatOne;
+    syncPlaybackLoop(audio, repeatOne);
     if (!pending.playing) {
       assignSrc(audio, url, pending.time);
       return;
@@ -670,6 +674,7 @@ export default function AlbumPage() {
     if (!next || !audio) return;
     currentUrlRef.current = next.audioUrl;
     resumeTimeRef.current = 0;
+    syncPlaybackLoop(audio, repeatOneRef.current);
     setEnlargedCover(null);
     if (autoplay) {
       void startPlay(keepAudible).then(() => {
@@ -1025,8 +1030,11 @@ export default function AlbumPage() {
   function togglePlayAll() {
     const next = !playAll;
     setPlayAll(next);
+    playAllRef.current = next;
     if (!next || !album?.tracks.length) return;
     setRepeatOne(false);
+    repeatOneRef.current = false;
+    syncPlaybackLoop(audioRef.current, false);
     if (playing) return;
     const index = active ?? 0;
     if (active === index && currentUrlRef.current) {
@@ -1082,10 +1090,8 @@ export default function AlbumPage() {
 
   useEffect(() => {
     repeatOneRef.current = repeatOne;
-    const audio = audioRef.current;
-    if (!audio || !albumOwnsPlayback(audio)) return;
-    audio.loop = repeatOne;
-  }, [repeatOne]);
+    syncPlaybackLoop(audioRef.current || playbackAudioElement(), repeatOne);
+  }, [repeatOne, audioGen]);
 
   useEffect(() => {
     const audio = playbackAudioElement();
@@ -1100,7 +1106,7 @@ export default function AlbumPage() {
 
   function onEnded() {
     const audio = audioRef.current;
-    const catalogSeconds = parseDurationLabel(album?.tracks[active ?? -1]?.durationLabel);
+    const catalogSeconds = parseDurationLabel(albumRef.current?.tracks[activeRef.current ?? -1]?.durationLabel);
     const known = trustedSongDuration(audio?.duration || duration, catalogSeconds);
     if (audio && isPrematureTrackEnd(audio.currentTime, known)) {
       // A stub `ended` about a second in is not the end of the song. play() here is
@@ -1108,9 +1114,11 @@ export default function AlbumPage() {
       markPhonePlayFailed();
       return;
     }
-    if (repeatOne) return;
-    if (!album || active === null) return;
-    const next = indexAfterTrackEnd(active, album.tracks.length, playAll);
+    if (repeatOneRef.current) return;
+    const catalog = albumRef.current;
+    const index = activeRef.current;
+    if (!catalog || index === null) return;
+    const next = indexAfterTrackEnd(index, catalog.tracks.length, playAllRef.current);
     if (next === null) {
       wantPlayingRef.current = false;
       setPlaying(false);
