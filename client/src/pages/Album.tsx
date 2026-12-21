@@ -781,6 +781,29 @@ export default function AlbumPage() {
     }
   }
 
+  function songIsPlaying() {
+    const audio = audioRef.current || playbackAudioElement();
+    return Boolean(playing || (audio && !audio.paused && currentUrlRef.current));
+  }
+
+  function openInfo(index: number) {
+    const next = albumRef.current?.tracks[index];
+    if (!next) return;
+    if (!songIsPlaying()) {
+      openAt(index, false);
+      return;
+    }
+    // Keep the song that is already playing. Only the lyrics panel changes.
+    showIntroduction();
+    modalOpenRef.current = true;
+    setModalOpen(true);
+    setPanelIndex(index);
+    showPortrait("song", next.id);
+    window.setTimeout(() => {
+      rememberOpenSong(next.slug);
+    }, 250);
+  }
+
   function rememberOpenSong(trackSlug: string) {
     const linked = currentSongLink();
     if (linked) {
@@ -1120,6 +1143,7 @@ export default function AlbumPage() {
   }
 
   function seek(event: MouseEvent<HTMLDivElement>) {
+    if (panelIndex !== null && active !== null && panelIndex !== active) return;
     const audio = audioRef.current;
     if (!audio || !duration) return;
     const rect = event.currentTarget.getBoundingClientRect();
@@ -1436,7 +1460,7 @@ export default function AlbumPage() {
               coverOn={shownSongId === item.id}
               onShowCover={item.imageUrl ? () => showPortrait("song", item.id) : undefined}
               onWarm={() => warm()}
-              onOpen={() => openAt(index, false)}
+              onOpen={() => openInfo(index)}
               onSelect={() => {
                 if (!modalOpen) return;
                 setPanelIndex(index);
@@ -1569,11 +1593,27 @@ export default function AlbumPage() {
             </div>
             <div className="transport">
               <div className="progress-wrap">
-                <span className="time">{formatTime(currentTime)}</span>
+                <span className="time">{formatTime(panelIndex === null || panelIndex === active ? currentTime : 0)}</span>
                 <div className="prog-bar" onClick={seek}>
-                  <div className="prog-fill" style={{ width: duration ? `${(currentTime / duration) * 100}%` : "0%" }} />
+                  <div
+                    className="prog-fill"
+                    style={{
+                      width:
+                        panelIndex === null || panelIndex === active
+                          ? duration
+                            ? `${(currentTime / duration) * 100}%`
+                            : "0%"
+                          : "0%",
+                    }}
+                  />
                 </div>
-                <span className="time">{formatTime(duration)}</span>
+                <span className="time">
+                  {formatTime(
+                    panelIndex === null || panelIndex === active
+                      ? duration
+                      : parseDurationLabel(durations[panelSong.id] || panelSong.durationLabel),
+                  )}
+                </span>
               </div>
               {phoneRestartNote ? (
                 <p className="phone-restart-note" role="status">
@@ -1581,7 +1621,15 @@ export default function AlbumPage() {
                 </p>
               ) : null}
               <div className="controls">
-                <button className="ctrl" onClick={restartSong} title="Back to beginning" aria-label="Back to beginning">
+                <button
+                  className="ctrl"
+                  onClick={() => {
+                    if (panelIndex !== null && panelIndex !== active) return;
+                    restartSong();
+                  }}
+                  title="Back to beginning"
+                  aria-label="Back to beginning"
+                >
                   <IconRestart />
                 </button>
                 <button className="ctrl" onClick={() => navigate(-1)} title="Previous" aria-label="Previous">

@@ -1350,6 +1350,17 @@ test("album restore never starts a song until someone presses play", () => {
   assert.doesNotMatch(restore, /audio\.play\(/);
 });
 
+test("lyrics and info can open for another song without stopping the one playing", () => {
+  const src = readFileSync(new URL("../pages/Album.tsx", import.meta.url), "utf8");
+  assert.match(src, /onOpen=\{\(\) => openInfo\(index\)\}/);
+  const openInfo = src.slice(src.indexOf("function openInfo"), src.indexOf("function rememberOpenSong"));
+  assert.match(openInfo, /songIsPlaying\(\)/);
+  assert.match(openInfo, /setPanelIndex\(index\)/);
+  assert.doesNotMatch(openInfo, /playAt\(/);
+  assert.doesNotMatch(openInfo, /assignSrc\(/);
+  assert.doesNotMatch(openInfo, /playSong\(/);
+});
+
 test("leaving an album retires the shared context so the next album can unlock audibly", async () => {
   const restoreUa = stubUserAgent("Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X)");
   const created: Array<{ closed: boolean }> = [];
