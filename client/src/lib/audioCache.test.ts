@@ -1334,13 +1334,20 @@ test("Album heals playing-but-silent and tears down when leaving an album", () =
   assert.match(src, /Keep the song playing while the listener looks at other albums/);
   assert.doesNotMatch(src.slice(src.indexOf("function leaveAlbumForHome"), src.indexOf("function rebuildAudio")), /audio\?\.pause\(\)/);
   assert.match(src, /settleRoutePlayback/);
-  assert.match(src, /playSong\(audio, url, resume, pipelineIsDead\(audio\), userVolRef\.current, true\)/);
-  assert.match(src, /if \(isMobilePlayback\(\) \|\| isNativeOutputOnly\(\)\) return;/);
   assert.match(src, /startBackgroundPlaybackGuard\(\s*\n\s*\(\) => audioRef\.current,\s*\n\s*\(\) => wantPlayingRef\.current,\s*\n\s*\(\) => userVolRef\.current,/s);
   assert.match(src, /if \(leaveForHomeRef\.current\) return;/);
   const pause = src.slice(src.indexOf("const onPause = () => {"), src.indexOf("const onPause = () => {") + 500);
   assert.match(pause, /Do not play\(\) from here/);
   assert.doesNotMatch(pause, /audio\.play\(/);
+});
+
+test("album restore never starts a song until someone presses play", () => {
+  const src = readFileSync(new URL("../pages/Album.tsx", import.meta.url), "utf8");
+  const restore = src.slice(src.indexOf("restoredRef.current = slug"), src.indexOf("function showIntroduction"));
+  assert.match(restore, /playAt\(index, false\)/);
+  assert.doesNotMatch(restore, /playSong\(/);
+  assert.doesNotMatch(restore, /wantPlayingRef\.current = true/);
+  assert.doesNotMatch(restore, /audio\.play\(/);
 });
 
 test("leaving an album retires the shared context so the next album can unlock audibly", async () => {

@@ -8,7 +8,6 @@ import {
   dropLegacyAudioCaches,
   isMobilePlayback,
   isPrematureTrackEnd,
-  isNativeOutputOnly,
   trustedSongDuration,
   outputGraphIsStale,
   shouldRebuildOutput,
@@ -745,23 +744,15 @@ export default function AlbumPage() {
     const resume = place.time || 0;
     playAt(index, false);
     resumeTimeRef.current = resume;
-    if (!place.playing) return;
-    // After another album (or route teardown), auto-play without a tap stays silent on mobile.
-    // A force-reload here also races the user's first tap and stops the song at ~1s.
-    if (isMobilePlayback() || isNativeOutputOnly()) return;
     const audio = audioRef.current;
     const url = album.tracks[index]?.audioUrl;
-    if (!audio || !url) return;
-    wantPlayingRef.current = true;
-    // keepAudible: join an existing first-tap context only — creating one on restore stays silent.
-    void playSong(audio, url, resume, pipelineIsDead(audio), userVolRef.current, true)
-      .then(() => {
-        setPlaying(true);
-        void acquireWake();
-      })
-      .catch(() => {
-        wantPlayingRef.current = false;
-      });
+    if (audio && url && resume > 0.15) assignSrc(audio, url, resume);
+    writeLastPlace({
+      path: `/${slug}`,
+      playing: false,
+      trackId: place.trackId,
+      time: resume,
+    });
   }, [album, slug]);
 
   function showIntroduction() {
